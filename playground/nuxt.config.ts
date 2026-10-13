@@ -14,48 +14,15 @@ export default defineNuxtConfig({
     'nuxt-security'
   ],
 
-  security: {
-    headers: {
-      contentSecurityPolicy: {
-        'default-src': ["'self'"],
-        'script-src': ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'"],
-        'style-src': ["'self'", "'unsafe-inline'"],
-        'img-src': ["'self'", 'data:', 'https:'],
-        'font-src': ["'self'", 'data:'],
-        'connect-src': ["'self'", 'https://api.iconify.design'],
-        'frame-ancestors': ["'none'"],
-        'object-src': ["'none'"],
-        'base-uri': ["'self'"]
-      },
-      xFrameOptions: 'DENY',
-      referrerPolicy: 'strict-origin-when-cross-origin'
-    }
-  },
-
-  site: {
-    url: 'https://nuxt-reviews.netlify.app'
-  },
-
   devtools: {
     enabled: true
   },
 
   css: ['~/assets/css/main.css'],
 
-  sitemap: {
-    urls: [
-      '/getting-started',
-      '/getting-started/installation',
-      '/getting-started/usage',
-      '/guide/providers',
-      '/guide/composables',
-      '/guide/moderation',
-      '/guide/components',
-      '/api/types'
-    ]
+  site: {
+    url: 'https://nuxt-reviews.netlify.app'
   },
-
-  robots: {},
 
   content: {
     build: {
@@ -152,5 +119,38 @@ export default defineNuxtConfig({
         placeId: process.env.GOOGLE_PLACE_ID || ''
       }
     }
+  },
+
+  robots: {},
+
+  security: {
+    headers: {
+      contentSecurityPolicy: {
+        'default-src': ['\'self\''],
+        'script-src': ['\'self\'', '\'unsafe-inline\'', '\'wasm-unsafe-eval\''],
+        'style-src': ['\'self\'', '\'unsafe-inline\''],
+        'img-src': ['\'self\'', 'data:', 'https:'],
+        'font-src': ['\'self\'', 'data:'],
+        'connect-src': ['\'self\'', 'https://api.iconify.design'],
+        'frame-ancestors': ['\'none\''],
+        'object-src': ['\'none\''],
+        'base-uri': ['\'self\'']
+      },
+      xFrameOptions: 'DENY',
+      referrerPolicy: 'strict-origin-when-cross-origin'
+    }
+  },
+
+  sitemap: {
+    urls: [
+      '/getting-started',
+      '/getting-started/installation',
+      '/getting-started/usage',
+      '/guide/providers',
+      '/guide/composables',
+      '/guide/moderation',
+      '/guide/components',
+      '/api/types'
+    ]
   }
 })
