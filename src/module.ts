@@ -6,10 +6,11 @@ import {
   addTypeTemplate,
   addComponentsDir,
 } from '@nuxt/kit'
+import type { NuxtModule } from '@nuxt/schema'
 import { defu } from 'defu'
 import type { ModuleOptions } from './runtime/types'
 
-export default defineNuxtModule<ModuleOptions>({
+const nuxtReviews: NuxtModule<ModuleOptions, ModuleOptions, false> = defineNuxtModule<ModuleOptions>({
   meta: {
     name: 'nuxt-reviews',
     configKey: 'reviews',
@@ -106,3 +107,5 @@ export {}
     })
   },
 })
+
+export default nuxtReviews
