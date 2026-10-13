@@ -11,7 +11,7 @@
     "type": "git",
     "url": "git+https://github.com/eralpozcan/nuxt-reviews.git"
   },
-  "homepage": "https://github.com/eralpozcan/nuxt-reviews#readme",
+  "homepage": "https://nuxt-reviews.netlify.app",
   "bugs": {
     "url": "https://github.com/eralpozcan/nuxt-reviews/issues"
   },
