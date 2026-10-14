@@ -330,7 +330,7 @@ async function fetchReviews() {
 
   try {
     if (selectedProvider.value === 'mock') {
-      result.value = await $fetch('/api/_reviews/mock')
+      result.value = await $fetch<Record<string, unknown>>('/api/_reviews/mock')
       return
     }
 
@@ -340,9 +340,9 @@ async function fetchReviews() {
 
     const raw = await $fetch('/api/test-reviews', { method: 'POST', body })
 
-    let moduleResult = null
+    let moduleResult: { reviews?: unknown[] } | null = null
     try {
-      moduleResult = await $fetch('/api/_reviews/' + selectedProvider.value)
+      moduleResult = await $fetch<{ reviews?: unknown[] }>('/api/_reviews/' + selectedProvider.value)
     } catch {
       /* Module endpoint may not be configured */
     }
@@ -380,7 +380,7 @@ function normalizeRawResponse(raw: Record<string, unknown>, provider: string) {
     const distribution = dist()
     let sum = 0
     for (const r of reviews) {
-      distribution[Math.round(r.rating)]++
+      distribution[Math.round(r.rating)]!++
       sum += r.rating
     }
     const total = reviews.length
@@ -405,7 +405,7 @@ function normalizeRawResponse(raw: Record<string, unknown>, provider: string) {
     const distribution = dist()
     let sum = 0
     for (const r of reviews) {
-      distribution[Math.round(r.rating)]++
+      distribution[Math.round(r.rating)]!++
       sum += r.rating
     }
     const total = reviews.length
