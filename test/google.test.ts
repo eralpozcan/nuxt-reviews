@@ -64,7 +64,7 @@ describe('google provider', () => {
     expect(result.totalAvailable).toBe(200)
 
     // First review
-    const first = result.reviews[0]
+    const first = result.reviews[0]!
     expect(first.id).toContain('google_')
     expect(first.provider).toBe('google')
     expect(first.rating).toBe(5)
@@ -76,7 +76,7 @@ describe('google provider', () => {
     expect(first.language).toBe('en')
 
     // Second review
-    const second = result.reviews[1]
+    const second = result.reviews[1]!
     expect(second.rating).toBe(3)
     expect(second.author.name).toBe('Jane Smith')
   })

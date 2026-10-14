@@ -92,8 +92,8 @@ describe('moderateReviews', () => {
     const result = await moderateReviews(reviews, perspectiveConfig)
 
     expect(result).toHaveLength(2)
-    expect(result[0].text).toBe('Wonderful experience!')
-    expect(result[1].text).toBe('Nice and clean room.')
+    expect(result[0]!.text).toBe('Wonderful experience!')
+    expect(result[1]!.text).toBe('Nice and clean room.')
   })
 
   it('flags toxic reviews instead of filtering with action: flag', async () => {
@@ -130,12 +130,12 @@ describe('moderateReviews', () => {
 
     expect(result).toHaveLength(2)
 
-    expect(result[0].moderation?.flagged).toBe(false)
-    expect(result[0].moderation?.scores.toxicity).toBe(0.1)
-    expect(result[0].moderation?.provider).toBe('perspective')
+    expect(result[0]!.moderation?.flagged).toBe(false)
+    expect(result[0]!.moderation?.scores.toxicity).toBe(0.1)
+    expect(result[0]!.moderation?.provider).toBe('perspective')
 
-    expect(result[1].moderation?.flagged).toBe(true)
-    expect(result[1].moderation?.scores.toxicity).toBe(0.9)
+    expect(result[1]!.moderation?.flagged).toBe(true)
+    expect(result[1]!.moderation?.scores.toxicity).toBe(0.9)
   })
 
   it('respects custom toxicity threshold', async () => {
@@ -166,7 +166,7 @@ describe('moderateReviews', () => {
     const result = await moderateReviews(reviews, perspectiveConfig)
 
     expect(result).toHaveLength(1)
-    expect(result[0].text).toBe('Nice hotel')
+    expect(result[0]!.text).toBe('Nice hotel')
   })
 
   it('works with openai moderation provider', async () => {

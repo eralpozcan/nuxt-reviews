@@ -65,7 +65,7 @@ describe('trustpilot provider', () => {
 
     expect(result.reviews).toHaveLength(2)
 
-    const first = result.reviews[0]
+    const first = result.reviews[0]!
     expect(first.id).toBe('trustpilot_tp-review-1')
     expect(first.provider).toBe('trustpilot')
     expect(first.rating).toBe(5)
@@ -79,7 +79,7 @@ describe('trustpilot provider', () => {
       publishedAt: '2025-03-21T09:00:00Z',
     })
 
-    const second = result.reviews[1]
+    const second = result.reviews[1]!
     expect(second.rating).toBe(2)
     expect(second.language).toBe('tr')
     expect(second.businessResponse).toBeUndefined()
@@ -127,6 +127,6 @@ describe('trustpilot provider', () => {
 
     // With limit: 1, perPage = min(20, 1-0) = 1, fetches 1 review, stops (allReviews.length >= limit)
     expect(result.reviews).toHaveLength(1)
-    expect(result.reviews[0].id).toBe('trustpilot_page1')
+    expect(result.reviews[0]!.id).toBe('trustpilot_page1')
   })
 })
