@@ -2,6 +2,50 @@
 
 All notable changes to this project will be documented in this file.
 
+## v0.1.5
+
+[compare changes](https://github.com/eralpozcan/nuxt-reviews/compare/v0.1.4...v0.1.5)
+
+### 🚀 Enhancements
+
+- **playground:** Add SEO and LLM discoverability for PiScan audit ([c3a0478](https://github.com/eralpozcan/nuxt-reviews/commit/c3a0478))
+- **playground:** Add nuxt-security module for security headers ([d4b7751](https://github.com/eralpozcan/nuxt-reviews/commit/d4b7751))
+
+### 🩹 Fixes
+
+- **playground:** Rename OgImage component for v6 renderer suffix ([dd42262](https://github.com/eralpozcan/nuxt-reviews/commit/dd42262))
+- **playground:** Add satori dependency for nuxt-og-image v6 ([9e4dfc9](https://github.com/eralpozcan/nuxt-reviews/commit/9e4dfc9))
+- **playground:** Remove old OgImage component missing renderer suffix ([6026f83](https://github.com/eralpozcan/nuxt-reviews/commit/6026f83))
+- **playground:** Allow wasm-unsafe-eval in CSP for client-side content queries ([a69a885](https://github.com/eralpozcan/nuxt-reviews/commit/a69a885))
+- **types:** Extend generated nuxt tsconfig and fix surfaced type errors ([9e2eff3](https://github.com/eralpozcan/nuxt-reviews/commit/9e2eff3))
+- **playground:** Resolve type errors in header, og image and playground page ([0efa1df](https://github.com/eralpozcan/nuxt-reviews/commit/0efa1df))
+
+### 📖 Documentation
+
+- **changelog:** Remove duplicate contributor entry in v0.1.4 ([3808bed](https://github.com/eralpozcan/nuxt-reviews/commit/3808bed))
+- Add llms.txt and AGENTS.md for AI agent discoverability ([af23fa9](https://github.com/eralpozcan/nuxt-reviews/commit/af23fa9))
+
+### 📦 Build
+
+- Upgrade nuxt to 4.6.1 ([a39604e](https://github.com/eralpozcan/nuxt-reviews/commit/a39604e))
+
+### 🏡 Chore
+
+- Allow build scripts for esbuild, @parcel/watcher and unrs-resolver ([a000154](https://github.com/eralpozcan/nuxt-reviews/commit/a000154))
+- Point package homepage to docs site ([4817075](https://github.com/eralpozcan/nuxt-reviews/commit/4817075))
+
+### ✅ Tests
+
+- Add non-null assertions for indexed review access ([1e01f23](https://github.com/eralpozcan/nuxt-reviews/commit/1e01f23))
+
+### 🎨 Styles
+
+- **playground:** Fix lint errors in nuxt config ([11d6b29](https://github.com/eralpozcan/nuxt-reviews/commit/11d6b29))
+
+### ❤️ Contributors
+
+- Eralp Özcan <eralpozcans@gmail.com>
+
 ## v0.1.4
 
 [compare changes](https://github.com/eralpozcan/nuxt-reviews/compare/v0.1.3...v0.1.4)
