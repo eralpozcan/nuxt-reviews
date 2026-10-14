@@ -43,15 +43,15 @@ export default defineEventHandler(async (event) => {
     }),
   )
 
-  for (let i = 0; i < results.length; i++) {
-    const result = results[i]
+  for (const [i, result] of results.entries()) {
+    const provider = configuredProviders[i]!
     if (result.status === 'fulfilled') {
       allReviews.push(...result.value.reviews)
     }
     else {
-      console.error(`[nuxt-reviews] Provider ${configuredProviders[i]} fetch failed:`, result.reason)
+      console.error(`[nuxt-reviews] Provider ${provider} fetch failed:`, result.reason)
       errors.push({
-        provider: configuredProviders[i],
+        provider,
         error: 'Provider fetch failed',
       })
     }

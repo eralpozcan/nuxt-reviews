@@ -127,7 +127,7 @@ export const bookingcomProvider: ReviewProviderAdapter = {
         throw new Error('[nuxt-reviews] Refusing to follow next_page URL outside the booking.com allowlist')
       }
 
-      const response = await $fetch<BookingcomReviewsResponse>(url, {
+      const response: BookingcomReviewsResponse = await $fetch<BookingcomReviewsResponse>(url, {
         headers: {
           Authorization: authHeader,
         },

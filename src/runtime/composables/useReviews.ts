@@ -1,4 +1,4 @@
-import type { ref } from 'vue'
+import type { ComputedRef, ref } from 'vue'
 import { computed } from 'vue'
 import { useFetch, useRuntimeConfig } from '#imports'
 import type { ReviewCollection, ReviewProvider, NormalizedReview, AggregateRating } from '../types'
@@ -22,15 +22,15 @@ export interface UseReviewsOptions {
 
 export interface UseReviewsReturn {
   /** All fetched reviews */
-  reviews: ReturnType<typeof computed<NormalizedReview[]>>
+  reviews: ComputedRef<NormalizedReview[]>
   /** Aggregate rating data */
-  aggregate: ReturnType<typeof computed<AggregateRating | null>>
+  aggregate: ComputedRef<AggregateRating | null>
   /** Source breakdown */
-  sources: ReturnType<typeof computed<ReviewCollection['sources']>>
+  sources: ComputedRef<ReviewCollection['sources']>
   /** Token for fetching the next page (single-provider mode only) */
-  nextPageToken: ReturnType<typeof computed<string | undefined>>
+  nextPageToken: ComputedRef<string | undefined>
   /** Total reviews available on the platform (single-provider mode only) */
-  totalAvailable: ReturnType<typeof computed<number | undefined>>
+  totalAvailable: ComputedRef<number | undefined>
   /** Loading state */
   pending: ReturnType<typeof ref<boolean>>
   /** Error state */

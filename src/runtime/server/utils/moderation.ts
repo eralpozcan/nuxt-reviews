@@ -106,6 +106,9 @@ async function analyzeWithOpenAI(
   )
 
   const result = response.results[0]
+  if (!result) {
+    throw new Error('[nuxt-reviews] OpenAI moderation returned no results')
+  }
   const scores: ModerationScores = {
     toxicity: Math.max(
       result.category_scores.hate,
@@ -169,9 +172,8 @@ export async function moderateReviews(
       ),
     )
 
-    for (let j = 0; j < batch.length; j++) {
-      const review = batch[j]
-      const result = results[j]
+    for (const [j, result] of results.entries()) {
+      const review = batch[j]!
 
       if (result.status === 'rejected') {
         // If moderation fails, keep the review without moderation data
