@@ -90,7 +90,7 @@ function truncateText(text: string, length: number) {
       v-if="showProvider"
       class="review-card__provider"
     >
-      via {{ review.provider }}
+      via {{ review.platform || review.provider }}
     </div>
   </article>
 </template>

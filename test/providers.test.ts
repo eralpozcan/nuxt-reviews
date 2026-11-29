@@ -9,9 +9,10 @@ describe('provider registry', () => {
     expect(providers).toContain('trustpilot')
     expect(providers).toContain('serpapi')
     expect(providers).toContain('outscraper')
+    expect(providers).toContain('signalshelf')
     expect(providers).toContain('bookingcom')
     expect(providers).toContain('mock')
-    expect(providers).toHaveLength(6)
+    expect(providers).toHaveLength(7)
   })
 
   it('returns google provider', () => {
@@ -39,6 +40,13 @@ describe('provider registry', () => {
     const provider = getProvider('outscraper')
 
     expect(provider.name).toBe('outscraper')
+    expect(typeof provider.fetchReviews).toBe('function')
+  })
+
+  it('returns signalshelf provider', () => {
+    const provider = getProvider('signalshelf')
+
+    expect(provider.name).toBe('signalshelf')
     expect(typeof provider.fetchReviews).toBe('function')
   })
 

@@ -3,6 +3,7 @@ import { googleProvider } from './google'
 import { trustpilotProvider } from './trustpilot'
 import { serpapiProvider } from './serpapi'
 import { outscraperProvider } from './outscraper'
+import { signalshelfProvider } from './signalshelf'
 import { bookingcomProvider } from './bookingcom'
 import { mockProvider } from './mock'
 
@@ -11,6 +12,7 @@ const providerRegistry: Record<ReviewProvider, ReviewProviderAdapter> = {
   trustpilot: trustpilotProvider,
   serpapi: serpapiProvider,
   outscraper: outscraperProvider,
+  signalshelf: signalshelfProvider,
   bookingcom: bookingcomProvider,
   mock: mockProvider,
 }

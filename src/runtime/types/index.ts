@@ -4,7 +4,10 @@
 // ============================================================
 
 /** Supported review providers */
-export type ReviewProvider = 'google' | 'trustpilot' | 'serpapi' | 'outscraper' | 'bookingcom' | 'mock'
+export type ReviewProvider = 'google' | 'trustpilot' | 'serpapi' | 'outscraper' | 'signalshelf' | 'bookingcom' | 'mock'
+
+/** Upstream platforms reachable through the SignalShelf provider */
+export type SignalShelfPlatform = 'google-maps' | 'trustpilot' | 'google-play' | 'app-store'
 
 /** Author of a review */
 export interface ReviewAuthor {
@@ -27,6 +30,11 @@ export interface NormalizedReview {
   id: string
   /** Source provider */
   provider: ReviewProvider
+  /**
+   * Upstream platform the review was published on, when the provider is an aggregator
+   * (e.g. a `signalshelf` review originating from `google-maps`). Unset for other providers.
+   */
+  platform?: SignalShelfPlatform
   /** Star rating normalized to 1-5 scale */
   rating: number
   /** Review body text */
@@ -190,6 +198,60 @@ export interface OutscraperProviderConfig {
   sort?: 'newest' | 'most_relevant' | 'highest_rating' | 'lowest_rating'
 }
 
+export interface SignalShelfGoogleMapsSource {
+  /** Google place_id (ChIJ…), feature id (0x…:0x…) or numeric CID. Provide this or `url`. */
+  placeId?: string
+  /** Google Maps place URL. Provide this or `placeId`. */
+  url?: string
+  /** Sort order (default: most_relevant). Anything else is billed at the full-review rate. */
+  sort?: 'most_relevant' | 'newest' | 'highest_rating' | 'lowest_rating'
+  /** Two-letter country code */
+  region?: string
+}
+
+export interface SignalShelfTrustpilotSource {
+  /** Company domain or Trustpilot URL (e.g. "www.example.com"). Provide this or `businessUnitId`. */
+  domain?: string
+  /** Trustpilot business unit id (24 hex chars). Skips the domain lookup. */
+  businessUnitId?: string
+  /** Widget locale (default: en-US) */
+  locale?: string
+}
+
+export interface SignalShelfGooglePlaySource {
+  /** Android package name (e.g. "com.example.app") */
+  appId: string
+  /** Sort order (default: newest) */
+  sort?: 'most_relevant' | 'newest' | 'rating'
+  /** Two-letter country code */
+  region?: string
+}
+
+export interface SignalShelfAppStoreSource {
+  /** Numeric App Store id, id-prefixed id or apps.apple.com URL */
+  appId: string
+  /** Two-letter country code (default: us) */
+  country?: string
+  /** Sort order (default: mostrecent) */
+  sort?: 'mostrecent' | 'mosthelpful'
+}
+
+export interface SignalShelfProviderConfig {
+  /** SignalShelf API key (full account privileges — keep it server-side) */
+  apiKey: string
+  /** API base URL (default: https://signalshelf.dev) */
+  baseUrl?: string
+  /** Maximum cache age accepted from SignalShelf (default: 24h). Cache hits cost 0 credits. */
+  freshness?: 'live' | '1h' | '24h' | '7d'
+  /** Platforms to fetch through SignalShelf. At least one is required. */
+  sources: {
+    googleMaps?: SignalShelfGoogleMapsSource
+    trustpilot?: SignalShelfTrustpilotSource
+    googlePlay?: SignalShelfGooglePlaySource
+    appStore?: SignalShelfAppStoreSource
+  }
+}
+
 export interface BookingcomProviderConfig {
   /** Booking.com Connectivity API username */
   username: string
@@ -210,6 +272,7 @@ export interface ProvidersConfig {
   trustpilot?: TrustpilotProviderConfig
   serpapi?: SerpApiProviderConfig
   outscraper?: OutscraperProviderConfig
+  signalshelf?: SignalShelfProviderConfig
   bookingcom?: BookingcomProviderConfig
   mock?: MockProviderConfig
 }
