@@ -15,7 +15,7 @@ useHead({
         '@context': 'https://schema.org',
         '@type': 'SoftwareApplication',
         'name': 'nuxt-reviews',
-        'description': 'Nuxt module for fetching and aggregating reviews from multiple platforms. Google Places, Trustpilot, SerpAPI, Outscraper — all normalized into one unified format.',
+        'description': 'Nuxt module for fetching and aggregating reviews from multiple platforms. Google Places, Trustpilot, SerpAPI, Outscraper, SignalShelf — all normalized into one unified format.',
         'url': 'https://nuxt-reviews.netlify.app',
         'applicationCategory': 'DeveloperApplication',
         'operatingSystem': 'Nuxt',
@@ -45,7 +45,7 @@ useHead({
       </h1>
       <p class="text-xl text-muted max-w-2xl mb-10">
         Fetch and aggregate reviews from multiple platforms with a single Nuxt module.
-        Google Places, Trustpilot, SerpAPI, Outscraper — all normalized into one unified format.
+        Google Places, Trustpilot, SerpAPI, Outscraper, SignalShelf — all normalized into one unified format.
       </p>
       <div class="flex gap-3">
         <UButton
@@ -68,7 +68,7 @@ useHead({
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <UPageCard
           title="Multi-Provider"
-          description="Fetch reviews from Google Places, Trustpilot, SerpAPI, and Outscraper with a unified API."
+          description="Fetch reviews from Google Places, Trustpilot, SerpAPI, Outscraper, and SignalShelf with a unified API."
           icon="i-lucide-layers"
         />
         <UPageCard

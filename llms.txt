@@ -1,6 +1,6 @@
 # nuxt-reviews
 
-> Nuxt 4 module that fetches and aggregates reviews from Google Places, Trustpilot, SerpAPI, Outscraper, and Booking.com (beta) into a single normalized shape, with auto-injected Schema.org JSON-LD and a built-in component kit.
+> Nuxt 4 module that fetches and aggregates reviews from Google Places, Trustpilot, SerpAPI, Outscraper, SignalShelf, and Booking.com (beta) into a single normalized shape, with auto-injected Schema.org JSON-LD and a built-in component kit.
 
 - npm: https://www.npmjs.com/package/nuxt-reviews
 - Repo: https://github.com/eralpozcan/nuxt-reviews
@@ -27,6 +27,7 @@
 | `trustpilot`| `apiKey`, `businessUnitId`                     | API key     | Trustpilot Business API       |
 | `serpapi`   | `apiKey`, `placeId`                            | API key     | Google reviews via SerpAPI    |
 | `outscraper`| `apiKey`, `placeId`                            | API key     | Google reviews via Outscraper |
+| `signalshelf`| `apiKey`, `sources` (≥1 of `googleMaps`, `trustpilot`, `googlePlay`, `appStore`) | API key (`x-api-key`) | Multi-platform via SignalShelf; reviews carry `platform` |
 | `bookingcom`| `username`, `password`, `propertyId`           | Basic Auth  | Connectivity Partner API, BETA — only `https://supply-xml.booking.com/` URLs are followed for pagination |
 | `mock`      | none                                           | none        | 12 fake reviews, 8 languages, for dev/test |
 
@@ -34,7 +35,7 @@
 
 ### `useReviews(options?)`
 
-- `options.provider?: 'all' | 'google' | 'trustpilot' | 'serpapi' | 'outscraper' | 'bookingcom' | 'mock'` — default `'all'` (aggregated)
+- `options.provider?: 'all' | 'google' | 'trustpilot' | 'serpapi' | 'outscraper' | 'signalshelf' | 'bookingcom' | 'mock'` — default `'all'` (aggregated)
 - `options.limit?: number` — max reviews to return
 - `options.language?: string` — ISO language filter
 - `options.sort?: string` — provider-specific
@@ -81,6 +82,7 @@ export default defineNuxtConfig({
         trustpilot: { apiKey: process.env.TRUSTPILOT_API_KEY!, businessUnitId: '...' },
         serpapi:    { apiKey: process.env.SERPAPI_API_KEY!,    placeId: 'ChIJ...' },
         outscraper: { apiKey: process.env.OUTSCRAPER_API_KEY!, placeId: 'ChIJ...' },
+        signalshelf: { apiKey: process.env.SIGNALSHELF_API_KEY!, sources: { googleMaps: { placeId: 'ChIJ...' }, trustpilot: { domain: 'www.example.com' } } },
         bookingcom: { username: process.env.BOOKINGCOM_USERNAME!, password: process.env.BOOKINGCOM_PASSWORD!, propertyId: '1234567890' },
       },
       maxReviews: 50,         // default 50

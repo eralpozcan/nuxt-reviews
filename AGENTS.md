@@ -41,6 +41,7 @@ Use this table to recommend one. Don't add a provider they didn't ask for.
 | Multi-business SaaS, need business unit | `trustpilot`                         |
 | Already paying for SerpAPI              | `serpapi`                            |
 | Already paying for Outscraper           | `outscraper`                         |
+| Several platforms (Maps, Trustpilot, Play, App Store) with one key | `signalshelf`          |
 | Hotel/accommodation, official feed      | `bookingcom` (BETA, Connectivity Partner) |
 
 ### Common consumer questions

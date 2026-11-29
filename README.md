@@ -17,7 +17,7 @@ A Nuxt module to fetch and aggregate reviews from multiple tourism & review plat
 
 ## Features
 
-- 🔌  **Multi-provider** — Google Places, Trustpilot, SerpAPI, Outscraper, Booking.com *(beta)*
+- 🔌  **Multi-provider** — Google Places, Trustpilot, SerpAPI, Outscraper, SignalShelf, Booking.com *(beta)*
 - 🎭  **Mock provider** — Fake multilingual reviews for development (no API keys needed)
 - 🔄  **Normalized data** — All reviews mapped to a single Schema.org-based interface
 - 📊  **Aggregate ratings** — Automatic average, total, and star distribution
@@ -60,6 +60,14 @@ export default defineNuxtConfig({
       outscraper: {
         apiKey: process.env.OUTSCRAPER_API_KEY,
         placeId: 'ChIJ...',
+      },
+      // SignalShelf — Google Maps, Trustpilot, Google Play & App Store with one key
+      signalshelf: {
+        apiKey: process.env.SIGNALSHELF_API_KEY,
+        sources: {
+          googleMaps: { placeId: 'ChIJ...' },
+          trustpilot: { domain: 'www.example.com' },
+        },
       },
       // Booking.com (beta) — requires Connectivity Partner credentials
       bookingcom: {
@@ -354,6 +362,7 @@ GET /api/_reviews/google       → Google Places only
 GET /api/_reviews/trustpilot   → Trustpilot only
 GET /api/_reviews/serpapi      → SerpAPI only
 GET /api/_reviews/outscraper   → Outscraper only
+GET /api/_reviews/signalshelf  → SignalShelf only (all configured sources)
 GET /api/_reviews/bookingcom   → Booking.com only (beta)
 
 Query params:
@@ -596,6 +605,7 @@ Generates a `<script type="application/ld+json">` block with `AggregateRating` a
 | **Trustpilot** | Yes | Yes | Best free option with full pagination |
 | **SerpAPI** | No (~$50/mo) | Yes | Google reviews without the 5-review limit |
 | **Outscraper** | Free tier | Yes | Pay-per-use, good for bulk |
+| **SignalShelf** | 1,000 free credits | Yes | One key for Google Maps, Trustpilot, Google Play & App Store; billed per request |
 | **Booking.com** *(beta)* | Partner only | Yes | Requires Connectivity Partner credentials |
 
 ## Environment Variables

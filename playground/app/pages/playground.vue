@@ -89,6 +89,63 @@
           </div>
         </UCard>
 
+        <!-- SignalShelf Config -->
+        <UCard
+          v-if="selectedProvider === 'signalshelf'"
+          class="mb-6"
+        >
+          <div class="space-y-4">
+            <UFormField label="SignalShelf API Key">
+              <UInput
+                v-model="signalshelfConfig.apiKey"
+                type="password"
+                placeholder="ss_live_..."
+                class="w-full"
+              />
+            </UFormField>
+            <p class="text-sm text-muted">
+              Fill in one or more sources — they are fetched in parallel and merged.
+            </p>
+            <UFormField label="Google Maps Place ID">
+              <UInput
+                v-model="signalshelfConfig.placeId"
+                placeholder="ChIJ..."
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Trustpilot domain">
+              <UInput
+                v-model="signalshelfConfig.trustpilotDomain"
+                placeholder="www.example.com"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Google Play package">
+              <UInput
+                v-model="signalshelfConfig.playAppId"
+                placeholder="com.example.app"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="App Store app ID">
+              <UInput
+                v-model="signalshelfConfig.appStoreId"
+                placeholder="389801252"
+                class="w-full"
+              />
+            </UFormField>
+            <p class="text-sm text-muted">
+              Get an API key (1,000 free credits) at
+              <ULink
+                to="https://signalshelf.dev/"
+                target="_blank"
+              >
+                signalshelf.dev
+              </ULink>
+            </p>
+          </div>
+        </UCard>
+
         <UButton
           :label="loading ? 'Fetching...' : 'Fetch Reviews'"
           :loading="loading"
@@ -248,7 +305,7 @@
                 variant="subtle"
                 size="xs"
               >
-                {{ review.provider }}
+                {{ review.platform || review.provider }}
               </UBadge>
             </div>
             <div class="text-amber-500 mb-2">
@@ -296,13 +353,15 @@
 const providers = [
   { id: 'mock' as const, label: 'Mock (no API key)' },
   { id: 'google' as const, label: 'Google Places' },
-  { id: 'trustpilot' as const, label: 'Trustpilot' }
+  { id: 'trustpilot' as const, label: 'Trustpilot' },
+  { id: 'signalshelf' as const, label: 'SignalShelf' }
 ]
 
-const selectedProvider = ref<'mock' | 'google' | 'trustpilot'>('mock')
+const selectedProvider = ref<'mock' | 'google' | 'trustpilot' | 'signalshelf'>('mock')
 
 const googleConfig = reactive({ apiKey: '', placeId: '' })
 const trustpilotConfig = reactive({ apiKey: '', businessUnitId: '' })
+const signalshelfConfig = reactive({ apiKey: '', placeId: '', trustpilotDomain: '', playAppId: '', appStoreId: '' })
 
 const loading = ref(false)
 const errorMessage = ref('')
@@ -313,6 +372,10 @@ const isConfigValid = computed(() => {
   if (selectedProvider.value === 'mock') return true
   if (selectedProvider.value === 'google') {
     return googleConfig.apiKey.length > 0 && googleConfig.placeId.length > 0
+  }
+  if (selectedProvider.value === 'signalshelf') {
+    const { apiKey, placeId, trustpilotDomain, playAppId, appStoreId } = signalshelfConfig
+    return apiKey.length > 0 && [placeId, trustpilotDomain, playAppId, appStoreId].some(v => v.length > 0)
   }
   return trustpilotConfig.apiKey.length > 0 && trustpilotConfig.businessUnitId.length > 0
 })
@@ -331,6 +394,15 @@ async function fetchReviews() {
   try {
     if (selectedProvider.value === 'mock') {
       result.value = await $fetch<Record<string, unknown>>('/api/_reviews/mock')
+      return
+    }
+
+    if (selectedProvider.value === 'signalshelf') {
+      // The test endpoint runs the module's own SignalShelf adapter and returns a ReviewCollection
+      result.value = await $fetch<Record<string, unknown>>('/api/test-reviews', {
+        method: 'POST',
+        body: { provider: 'signalshelf', ...signalshelfConfig }
+      })
       return
     }
 
