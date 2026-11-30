@@ -1,7 +1,8 @@
 version: 2
 
 updates:
-  # Module and docs playground (separate lockfiles)
+  # Security updates only: `open-pull-requests-limit: 0` disables routine version-update PRs,
+  # while Dependabot security updates (enabled in repo settings) still open PRs for vulnerable deps.
   - package-ecosystem: npm
     directories:
       - /
@@ -9,19 +10,21 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 0
     commit-message:
-      prefix: build
+      prefix: fix
+      prefix-development: build
       include: scope
     groups:
-      minor-and-patch:
-        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
+        patterns: ['*']
 
+  # Actions stay on version updates (monthly, one grouped PR) so deprecated runtimes don't break CI
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     commit-message:
       prefix: ci
     groups:
