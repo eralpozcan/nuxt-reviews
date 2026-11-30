@@ -134,6 +134,16 @@
                 class="w-full"
               />
             </UFormField>
+            <UFormField
+              label="Tripadvisor listing URL"
+              help="Rating summary only — Tripadvisor exposes no per-review ratings"
+            >
+              <UInput
+                v-model="signalshelfConfig.tripadvisorUrl"
+                placeholder="https://www.tripadvisor.com/Hotel_Review-g...-d...-Reviews-....html"
+                class="w-full"
+              />
+            </UFormField>
             <p class="text-sm text-muted">
               Get an API key (1,000 free credits) at
               <ULink
@@ -146,14 +156,91 @@
           </div>
         </UCard>
 
-        <UButton
-          :label="loading ? 'Fetching...' : 'Fetch Reviews'"
-          :loading="loading"
-          :disabled="loading || !isConfigValid"
-          icon="i-lucide-search"
-          class="mb-8"
-          @click="fetchReviews"
-        />
+        <div class="flex gap-2 mb-8">
+          <UButton
+            :label="loading ? 'Fetching...' : 'Fetch Reviews'"
+            :loading="loading"
+            :disabled="loading || !isConfigValid"
+            icon="i-lucide-search"
+            @click="fetchReviews"
+          />
+          <UButton
+            v-if="selectedProvider === 'signalshelf'"
+            label="Fetch Insights"
+            variant="outline"
+            :loading="loading"
+            :disabled="loading || !isConfigValid"
+            icon="i-lucide-sparkles"
+            @click="fetchInsights"
+          />
+        </div>
+
+        <!-- SignalShelf Insights -->
+        <template v-if="insights && selectedProvider === 'signalshelf'">
+          <div class="grid grid-cols-2 gap-4 mb-6">
+            <UCard>
+              <div class="text-4xl font-bold">
+                {{ insights.averageRating }}
+              </div>
+              <div class="text-sm text-muted">
+                Average across {{ insights.reviewsAnalyzed }} analyzed reviews
+              </div>
+            </UCard>
+            <UCard>
+              <div class="text-sm font-semibold mb-2">
+                Highlights
+              </div>
+              <ul class="space-y-1 text-sm">
+                <li
+                  v-for="(h, i) in insights.highlights"
+                  :key="i"
+                >
+                  {{ h.text || JSON.stringify(h.raw) }}
+                </li>
+              </ul>
+              <p
+                v-if="!insights.highlights.length"
+                class="text-sm text-muted"
+              >
+                No highlights
+              </p>
+            </UCard>
+          </div>
+
+          <UCard
+            v-if="Object.keys(insights.aspects).length || Object.keys(insights.trend).length"
+            class="mb-6"
+          >
+            <div class="text-sm font-semibold mb-2">
+              Aspects &amp; trend (as returned by SignalShelf)
+            </div>
+            <pre class="text-xs overflow-x-auto">{{ JSON.stringify({ trend: insights.trend, aspects: insights.aspects }, null, 2) }}</pre>
+          </UCard>
+
+          <template v-if="insights.latestNegative.length">
+            <h2 class="text-lg font-semibold mb-4">
+              Latest negative reviews
+            </h2>
+            <ReviewList
+              :reviews="insights.latestNegative"
+              :columns="2"
+              show-provider
+              :truncate="180"
+              class="mb-8"
+            />
+          </template>
+
+          <h2 class="text-lg font-semibold mb-4">
+            Analyzed reviews
+          </h2>
+          <ReviewList
+            :reviews="insights.reviews"
+            :columns="2"
+            show-provider
+            :truncate="180"
+            class="mb-8"
+          />
+        </template>
 
         <!-- Error -->
         <UAlert
@@ -271,6 +358,38 @@
             </UBadge>
           </div>
 
+          <div
+            v-if="result.summaries?.length"
+            class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6"
+          >
+            <UCard
+              v-for="summary in result.summaries"
+              :key="summary.platform"
+            >
+              <div class="text-xs text-muted uppercase mb-1">
+                {{ summary.platform }}
+              </div>
+              <div class="font-semibold">
+                {{ summary.name }}
+              </div>
+              <div class="text-2xl font-bold mt-1">
+                {{ summary.rating ?? '—' }}
+                <span class="text-sm font-normal text-muted">/ 5 · {{ summary.reviewCount ?? 0 }} reviews</span>
+              </div>
+              <ul
+                v-if="summary.snippets?.length"
+                class="mt-2 space-y-1 text-sm text-muted"
+              >
+                <li
+                  v-for="snippet in summary.snippets"
+                  :key="snippet.id || snippet.text"
+                >
+                  “{{ snippet.text }}”
+                </li>
+              </ul>
+            </UCard>
+          </div>
+
           <h2 class="text-lg font-semibold mb-4">
             Reviews
           </h2>
@@ -335,7 +454,7 @@
         </template>
 
         <div
-          v-if="!result && !loading && !errorMessage"
+          v-if="!result && !insights && !loading && !errorMessage"
           class="text-center py-12 text-muted"
         >
           <UIcon
@@ -350,6 +469,8 @@
 </template>
 
 <script setup lang="ts">
+import type { ReviewInsights } from '../../../src/runtime/types'
+
 const providers = [
   { id: 'mock' as const, label: 'Mock (no API key)' },
   { id: 'google' as const, label: 'Google Places' },
@@ -361,12 +482,13 @@ const selectedProvider = ref<'mock' | 'google' | 'trustpilot' | 'signalshelf'>('
 
 const googleConfig = reactive({ apiKey: '', placeId: '' })
 const trustpilotConfig = reactive({ apiKey: '', businessUnitId: '' })
-const signalshelfConfig = reactive({ apiKey: '', placeId: '', trustpilotDomain: '', playAppId: '', appStoreId: '' })
+const signalshelfConfig = reactive({ apiKey: '', placeId: '', trustpilotDomain: '', playAppId: '', appStoreId: '', tripadvisorUrl: '' })
 
 const loading = ref(false)
 const errorMessage = ref('')
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const result = ref<Record<string, any> | null>(null)
+const insights = ref<ReviewInsights | null>(null)
 
 const isConfigValid = computed(() => {
   if (selectedProvider.value === 'mock') return true
@@ -374,8 +496,8 @@ const isConfigValid = computed(() => {
     return googleConfig.apiKey.length > 0 && googleConfig.placeId.length > 0
   }
   if (selectedProvider.value === 'signalshelf') {
-    const { apiKey, placeId, trustpilotDomain, playAppId, appStoreId } = signalshelfConfig
-    return apiKey.length > 0 && [placeId, trustpilotDomain, playAppId, appStoreId].some(v => v.length > 0)
+    const { apiKey, placeId, trustpilotDomain, playAppId, appStoreId, tripadvisorUrl } = signalshelfConfig
+    return apiKey.length > 0 && [placeId, trustpilotDomain, playAppId, appStoreId, tripadvisorUrl].some(v => v.length > 0)
   }
   return trustpilotConfig.apiKey.length > 0 && trustpilotConfig.businessUnitId.length > 0
 })
@@ -386,10 +508,30 @@ function formatDate(dateStr: string) {
   } catch { return dateStr }
 }
 
+async function fetchInsights() {
+  loading.value = true
+  errorMessage.value = ''
+  result.value = null
+  insights.value = null
+
+  try {
+    insights.value = await $fetch<ReviewInsights>('/api/test-reviews', {
+      method: 'POST',
+      body: { provider: 'signalshelf', mode: 'insights', ...signalshelfConfig }
+    })
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  } catch (err: any) {
+    errorMessage.value = err?.data?.message || err?.message || 'Failed to fetch insights'
+  } finally {
+    loading.value = false
+  }
+}
+
 async function fetchReviews() {
   loading.value = true
   errorMessage.value = ''
   result.value = null
+  insights.value = null
 
   try {
     if (selectedProvider.value === 'mock') {

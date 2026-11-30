@@ -16,6 +16,7 @@
 3. In any component, import the auto-imported composables:
    - `useReviews(options?)` — fetch reviews (aggregated or per-provider)
    - `useReviewSchema(reviews, aggregate, item)` — inject JSON-LD for Google rich snippets
+   - `useReviewInsights(options?)` — SignalShelf cross-platform insights (requires the `signalshelf` provider)
 4. Components `<ReviewStars>`, `<ReviewCard>`, `<ReviewList>`, `<ReviewSummary>` are auto-registered.
 5. Server routes `GET /api/_reviews` (aggregate) and `GET /api/_reviews/:provider` (single) are unauthenticated by design — add your own Nitro middleware if you need to gate them.
 
@@ -27,7 +28,7 @@
 | `trustpilot`| `apiKey`, `businessUnitId`                     | API key     | Trustpilot Business API       |
 | `serpapi`   | `apiKey`, `placeId`                            | API key     | Google reviews via SerpAPI    |
 | `outscraper`| `apiKey`, `placeId`                            | API key     | Google reviews via Outscraper |
-| `signalshelf`| `apiKey`, `sources` (≥1 of `googleMaps`, `trustpilot`, `googlePlay`, `appStore`) | API key (`x-api-key`) | Multi-platform via SignalShelf; reviews carry `platform` |
+| `signalshelf`| `apiKey`, `sources` (≥1 of `googleMaps`, `trustpilot`, `googlePlay`, `appStore`, `tripadvisor`) | API key (`x-api-key`) | Multi-platform via SignalShelf; reviews carry `platform`; `tripadvisor` → `summaries` only |
 | `bookingcom`| `username`, `password`, `propertyId`           | Basic Auth  | Connectivity Partner API, BETA — only `https://supply-xml.booking.com/` URLs are followed for pagination |
 | `mock`      | none                                           | none        | 12 fake reviews, 8 languages, for dev/test |
 
@@ -41,8 +42,16 @@
 - `options.sort?: string` — provider-specific
 - `options.minRating?: number` — 1-5 floor
 - `options.pageToken?: string` — pagination cursor for single-provider mode
-- Returns `{ data, pending, error, refresh, aggregate, sources, fetchedAt, nextPageToken, totalAvailable }`
+- Returns `{ data, pending, error, refresh, aggregate, sources, fetchedAt, nextPageToken, totalAvailable, summaries }`
+- `summaries` holds platform-level ratings without per-review data (e.g. Tripadvisor via SignalShelf); not included in `aggregate`
 - `aggregate` is `{ average: number, total: number, distribution: Record<'1'|'2'|'3'|'4'|'5', number> }`
+
+### `useReviewInsights(options?)`
+
+- `GET /api/_reviews/insights` → SignalShelf `/v1/reviews/intelligence` for the configured `signalshelf.sources` (404 if not configured)
+- Returns `{ insights, pending, error, refresh }`; `insights` has `reviewsAnalyzed`, `averageRating`, `ratingDistribution`, `trend`, `aspects`, `highlights`, `latestNegative`, `sources`, `reviews`
+- Costs 1 SignalShelf credit per source on uncached calls
+- Moderation (when enabled) applies to `reviews`, `latestNegative` and `highlights`, and to Tripadvisor `summaries[].snippets` on the review routes
 
 ### `useReviewSchema(reviewsRef, aggregateRef, item)`
 

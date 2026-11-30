@@ -1,7 +1,9 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import { $fetch } from 'ofetch'
-import { signalshelfProvider } from '../../../src/runtime/server/utils/providers/signalshelf'
+import { useRuntimeConfig } from '#imports'
+import { fetchSignalShelfInsights, signalshelfProvider } from '../../../src/runtime/server/utils/providers/signalshelf'
 import { buildCollection } from '../../../src/runtime/server/utils/aggregate'
+import { moderateInsights, moderateReviews, moderateSummaries } from '../../../src/runtime/server/utils/moderation'
 import type { SignalShelfProviderConfig } from '../../../src/runtime/types'
 
 interface TestRequest {
@@ -12,6 +14,9 @@ interface TestRequest {
   trustpilotDomain?: string
   playAppId?: string
   appStoreId?: string
+  tripadvisorUrl?: string
+  /** SignalShelf only: 'reviews' (default) or 'insights' */
+  mode?: 'reviews' | 'insights'
 }
 
 export default defineEventHandler(async (event) => {
@@ -61,18 +66,29 @@ export default defineEventHandler(async (event) => {
     if (body.trustpilotDomain) sources.trustpilot = { domain: body.trustpilotDomain }
     if (body.playAppId) sources.googlePlay = { appId: body.playAppId }
     if (body.appStoreId) sources.appStore = { appId: body.appStoreId }
+    if (body.tripadvisorUrl) sources.tripadvisor = { url: body.tripadvisorUrl }
 
     if (Object.keys(sources).length === 0) {
       throw createError({ statusCode: 400, message: 'At least one SignalShelf source is required' })
     }
 
-    // Uses the module's own adapter, so the playground shows exactly what the module returns
+    // Uses the module's own adapter and moderation, so the playground shows exactly what the module returns
+    const moderation = useRuntimeConfig().reviews.moderation
+
+    if (body.mode === 'insights') {
+      const insights = await fetchSignalShelfInsights({ apiKey: body.apiKey, sources })
+      return moderation?.enabled ? moderateInsights(insights, moderation) : insights
+    }
+
     const result = await signalshelfProvider.fetchReviews(
       { apiKey: body.apiKey, sources } as unknown as Record<string, unknown>,
       { limit: 20 }
     )
 
-    return { ...buildCollection(result.reviews), nextPageToken: result.nextPageToken }
+    const reviews = moderation?.enabled ? await moderateReviews(result.reviews, moderation) : result.reviews
+    const summaries = moderation?.enabled ? await moderateSummaries(result.summaries, moderation) : result.summaries
+
+    return { ...buildCollection(reviews), nextPageToken: result.nextPageToken, summaries }
   }
 
   throw createError({ statusCode: 400, message: `Unsupported provider: ${body.provider}` })

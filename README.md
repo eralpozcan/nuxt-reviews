@@ -363,6 +363,7 @@ GET /api/_reviews/trustpilot   → Trustpilot only
 GET /api/_reviews/serpapi      → SerpAPI only
 GET /api/_reviews/outscraper   → Outscraper only
 GET /api/_reviews/signalshelf  → SignalShelf only (all configured sources)
+GET /api/_reviews/insights     → SignalShelf review insights (trend, aspects, highlights)
 GET /api/_reviews/bookingcom   → Booking.com only (beta)
 
 Query params:
@@ -605,7 +606,7 @@ Generates a `<script type="application/ld+json">` block with `AggregateRating` a
 | **Trustpilot** | Yes | Yes | Best free option with full pagination |
 | **SerpAPI** | No (~$50/mo) | Yes | Google reviews without the 5-review limit |
 | **Outscraper** | Free tier | Yes | Pay-per-use, good for bulk |
-| **SignalShelf** | 1,000 free credits | Yes | One key for Google Maps, Trustpilot, Google Play & App Store; billed per request |
+| **SignalShelf** | 1,000 free credits | Yes | One key for Google Maps, Trustpilot, Google Play & App Store, plus a Tripadvisor summary and review insights; billed per request |
 | **Booking.com** *(beta)* | Partner only | Yes | Requires Connectivity Partner credentials |
 
 ## Environment Variables
