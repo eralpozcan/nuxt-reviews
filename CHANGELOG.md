@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## v0.1.6
+
+[compare changes](https://github.com/eralpozcan/nuxt-reviews/compare/v0.1.5...v0.1.6)
+
+### 🚀 Enhancements
+
+- **providers:** Add signalshelf provider adapter ([0510c59](https://github.com/eralpozcan/nuxt-reviews/commit/0510c59))
+- **providers:** Add tripadvisor summary and review insights ([b2ee0e8](https://github.com/eralpozcan/nuxt-reviews/commit/b2ee0e8))
+
+### 📖 Documentation
+
+- Add signalshelf provider guide ([6d4edcc](https://github.com/eralpozcan/nuxt-reviews/commit/6d4edcc))
+- Document tripadvisor summaries and review insights ([584b99b](https://github.com/eralpozcan/nuxt-reviews/commit/584b99b))
+
+### ❤️ Contributors
+
+- Eralp Özcan <eralpozcans@gmail.com>
+
 ## v0.1.5
 
 [compare changes](https://github.com/eralpozcan/nuxt-reviews/compare/v0.1.4...v0.1.5)
