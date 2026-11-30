@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Weekly run so newly published advisories surface even without new commits
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22
+  PNPM_VERSION: 12
+
+jobs:
+  ci:
+    name: Lint, typecheck, test, build
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            playground/pnpm-lock.yaml
+
+      - name: Install module dependencies
+        run: pnpm install --frozen-lockfile
+
+      # ESLint and `test:types` also cover the playground (docs site), which has its own lockfile
+      - name: Install playground dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: playground
+
+      - name: Prepare
+        run: pnpm dev:prepare
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm test:types
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build module
+        run: pnpm prepack
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Blocking: the published package must not ship known high/critical vulnerabilities
+      - name: Audit module (production dependencies)
+        run: pnpm audit --prod --audit-level=high
+
+      # Report only until the playground's existing advisories are resolved
+      - name: Audit playground (report only)
+        run: pnpm audit --prod --audit-level=high
+        working-directory: playground
+        continue-on-error: true
