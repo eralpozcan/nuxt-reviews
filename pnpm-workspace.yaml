@@ -3,3 +3,5 @@ allowBuilds:
   '@parcel/watcher': true
   esbuild: true
   unrs-resolver: true
+  # Optional transitive dep (nuxt > db0); the module and its tests don't use SQLite
+  better-sqlite3: false
