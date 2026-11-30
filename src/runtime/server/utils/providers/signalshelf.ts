@@ -4,6 +4,9 @@ import type {
   FetchReviewsOptions,
   ProviderResult,
   NormalizedReview,
+  PlatformSummary,
+  ReviewHighlight,
+  ReviewInsights,
   SignalShelfPlatform,
   SignalShelfProviderConfig,
 } from '../../../types'
@@ -76,16 +79,35 @@ interface AppStoreReview {
   published_at?: string
 }
 
+interface TripadvisorSnippet {
+  review_id?: string
+  url?: string
+  snippet?: string
+  truncated?: boolean
+}
+
+interface TripadvisorLocation {
+  url?: string
+  name?: string
+  type?: string
+  rating?: number
+  ranking?: Record<string, unknown>
+  location_id?: string
+  review_count?: number
+}
+
 interface SignalShelfReviewsResponse<T> {
   success?: boolean
   reviews?: T[]
   cursor?: string | null
   has_more?: boolean
+  location?: TripadvisorLocation
 }
 
 interface SourceResult {
   reviews: NormalizedReview[]
   cursor?: string
+  summary?: PlatformSummary
 }
 
 function makeId(platform: SignalShelfPlatform, id: string | undefined, index: number): string {
@@ -184,6 +206,25 @@ export function normalizeAppStoreReview(review: AppStoreReview, index: number): 
   }
 }
 
+export function normalizeTripadvisorSummary(
+  location: TripadvisorLocation | undefined,
+  snippets: TripadvisorSnippet[],
+): PlatformSummary {
+  return {
+    provider: 'signalshelf',
+    platform: 'tripadvisor',
+    name: location?.name,
+    rating: location?.rating,
+    reviewCount: location?.review_count,
+    url: location?.url,
+    ranking: location?.ranking,
+    snippets: snippets
+      .filter(s => !!s.snippet)
+      .map(s => ({ id: s.review_id, text: s.snippet!, url: s.url, truncated: s.truncated })),
+    raw: location as unknown as Record<string, unknown>,
+  }
+}
+
 export function encodeCursors(cursors: CursorMap): string | undefined {
   if (Object.keys(cursors).length === 0) return undefined
   return btoa(JSON.stringify(cursors))
@@ -212,20 +253,14 @@ export const signalshelfProvider: ReviewProviderAdapter = {
   ): Promise<ProviderResult> {
     const { apiKey, baseUrl, freshness, sources } = config as unknown as SignalShelfProviderConfig
 
-    if (!apiKey || !sources || Object.values(sources).every(s => !s)) {
-      throw new Error('[nuxt-reviews] SignalShelf provider requires apiKey and at least one entry in sources')
-    }
+    assertConfig(apiKey, sources)
 
     const limit = clampLimit(options?.limit || 50)
     const language = options?.language
     const cursors = options?.pageToken ? decodeCursors(options.pageToken) : undefined
 
     const request = <T>(path: string, query: Record<string, string | number | undefined>) =>
-      $fetch<SignalShelfReviewsResponse<T>>(path, {
-        baseURL: baseUrl || DEFAULT_BASE_URL,
-        headers: { 'x-api-key': apiKey },
-        query: { ...query, freshness: freshness || '24h' },
-      })
+      createRequest({ apiKey, baseUrl, freshness })<SignalShelfReviewsResponse<T>>(path, query)
 
     // On a follow-up page, only fetch the sources that still have a cursor
     const shouldFetch = (key: SourceKey) => !!sources[key] && (!cursors || !!cursors[key])
@@ -325,10 +360,30 @@ export const signalshelfProvider: ReviewProviderAdapter = {
       })
     }
 
+    if (shouldFetch('tripadvisor')) {
+      const src = sources.tripadvisor!
+      if (!src.url && !src.locationId) {
+        throw new Error('[nuxt-reviews] SignalShelf tripadvisor source requires url or locationId')
+      }
+      tasks.push({
+        key: 'tripadvisor',
+        run: async () => {
+          // Tripadvisor snippets carry no per-review rating, so they never enter `reviews`
+          const res = await request<TripadvisorSnippet>('/v1/tripadvisor/reviews', {
+            url: src.locationId ? undefined : src.url,
+            location_id: src.locationId,
+            lang: src.lang,
+          })
+          return { reviews: [], summary: normalizeTripadvisorSummary(res.location, res.reviews || []) }
+        },
+      })
+    }
+
     // One failing platform must not hide the others
     const settled = await Promise.allSettled(tasks.map(t => t.run()))
 
     const reviews: NormalizedReview[] = []
+    const summaries: PlatformSummary[] = []
     const nextCursors: CursorMap = {}
     let failures = 0
 
@@ -336,6 +391,7 @@ export const signalshelfProvider: ReviewProviderAdapter = {
       const key = tasks[i]!.key
       if (result.status === 'fulfilled') {
         reviews.push(...result.value.reviews)
+        if (result.value.summary) summaries.push(result.value.summary)
         if (result.value.cursor) nextCursors[key] = result.value.cursor
       }
       else {
@@ -355,6 +411,134 @@ export const signalshelfProvider: ReviewProviderAdapter = {
     return {
       reviews,
       nextPageToken: encodeCursors(nextCursors),
+      summaries: summaries.length ? summaries : undefined,
     }
   },
+}
+
+// ------------------------------------------------------------
+// Review insights — GET /v1/reviews/intelligence
+// ------------------------------------------------------------
+
+interface IntelligenceReview {
+  source?: string
+  rating?: number
+  title?: string
+  text?: string
+  date?: string
+  author?: string | SignalShelfAuthor
+  url?: string
+}
+
+interface IntelligenceResponse {
+  sources?: Record<string, unknown>
+  summary?: {
+    reviews_analyzed?: number
+    average_rating?: number
+    rating_distribution?: Record<string, number>
+    trend?: Record<string, unknown>
+    aspects?: Record<string, unknown>
+    highlights?: unknown[]
+    latest_negative?: IntelligenceReview[]
+  }
+  reviews?: IntelligenceReview[]
+}
+
+const INTELLIGENCE_PLATFORMS: Record<string, SignalShelfPlatform> = {
+  google_maps: 'google-maps',
+  trustpilot: 'trustpilot',
+  google_play: 'google-play',
+  app_store: 'app-store',
+  tripadvisor: 'tripadvisor',
+}
+
+export function normalizeIntelligenceReview(review: IntelligenceReview, index: number, prefix = 'insights'): NormalizedReview {
+  const platform = review.source ? INTELLIGENCE_PLATFORMS[review.source] : undefined
+  return {
+    id: `signalshelf_${prefix}_${review.source || 'unknown'}_${index}`,
+    provider: 'signalshelf',
+    platform,
+    rating: review.rating ?? 0,
+    text: review.text || '',
+    title: review.title,
+    author: authorObject(review.author),
+    publishedAt: review.date || '',
+    sourceUrl: review.url,
+    raw: review as unknown as Record<string, unknown>,
+  }
+}
+
+/** Highlights are documented loosely: accept strings or objects with a text-like field */
+export function normalizeHighlight(item: unknown): ReviewHighlight {
+  if (typeof item === 'string') return { text: item, raw: item }
+  if (item && typeof item === 'object') {
+    const obj = item as Record<string, unknown>
+    const text = [obj.text, obj.quote, obj.snippet, obj.summary, obj.label].find(v => typeof v === 'string')
+    return { text: (text as string | undefined) || '', raw: item }
+  }
+  return { text: '', raw: item }
+}
+
+/** Map the provider's `sources` config onto the intelligence endpoint's query parameters */
+export function buildInsightsQuery(sources: SignalShelfProviderConfig['sources']): Record<string, string | undefined> {
+  return {
+    place_id: sources.googleMaps?.placeId,
+    trustpilot: sources.trustpilot?.domain,
+    tripadvisor_url: sources.tripadvisor?.url,
+    app_store_id: sources.appStore?.appId,
+    play_app_id: sources.googlePlay?.appId,
+  }
+}
+
+export async function fetchSignalShelfInsights(config: SignalShelfProviderConfig): Promise<ReviewInsights> {
+  const { apiKey, baseUrl, freshness, sources } = config
+  assertConfig(apiKey, sources)
+
+  const query = buildInsightsQuery(sources)
+  if (Object.values(query).every(v => !v)) {
+    throw new Error(
+      '[nuxt-reviews] SignalShelf insights need at least one of googleMaps.placeId, trustpilot.domain, '
+      + 'tripadvisor.url, appStore.appId or googlePlay.appId',
+    )
+  }
+
+  const res = await createRequest({ apiKey, baseUrl, freshness })<IntelligenceResponse>('/v1/reviews/intelligence', query)
+  const summary = res.summary || {}
+
+  return {
+    provider: 'signalshelf',
+    reviewsAnalyzed: summary.reviews_analyzed ?? 0,
+    averageRating: summary.average_rating ?? 0,
+    ratingDistribution: summary.rating_distribution || {},
+    trend: summary.trend || {},
+    aspects: summary.aspects || {},
+    highlights: (summary.highlights || []).map(normalizeHighlight),
+    latestNegative: (summary.latest_negative || [])
+      .filter(r => !!r && typeof r === 'object' && !!r.text)
+      .map((r, i) => normalizeIntelligenceReview(r, i, 'negative')),
+    sources: res.sources || {},
+    reviews: (res.reviews || [])
+      .filter(r => typeof r.rating === 'number')
+      .map((r, i) => normalizeIntelligenceReview(r, i)),
+    fetchedAt: new Date().toISOString(),
+  }
+}
+
+// ------------------------------------------------------------
+// Shared helpers
+// ------------------------------------------------------------
+
+function assertConfig(apiKey: string | undefined, sources: SignalShelfProviderConfig['sources'] | undefined): void {
+  if (!apiKey || !sources || Object.values(sources).every(s => !s)) {
+    throw new Error('[nuxt-reviews] SignalShelf provider requires apiKey and at least one entry in sources')
+  }
+}
+
+function createRequest({ apiKey, baseUrl, freshness }: Pick<SignalShelfProviderConfig, 'apiKey' | 'baseUrl' | 'freshness'>) {
+  return <T>(path: string, query: Record<string, string | number | undefined>) =>
+    $fetch<T>(path, {
+      baseURL: baseUrl || DEFAULT_BASE_URL,
+      headers: { 'x-api-key': apiKey },
+      query: { ...query, freshness: freshness || '24h' },
+    })
 }

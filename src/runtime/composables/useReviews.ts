@@ -31,6 +31,8 @@ export interface UseReviewsReturn {
   nextPageToken: ComputedRef<string | undefined>
   /** Total reviews available on the platform (single-provider mode only) */
   totalAvailable: ComputedRef<number | undefined>
+  /** Platform-level rating summaries (e.g. Tripadvisor via SignalShelf) */
+  summaries: ComputedRef<NonNullable<ReviewCollection['summaries']>>
   /** Loading state */
   pending: ReturnType<typeof ref<boolean>>
   /** Error state */
@@ -69,6 +71,7 @@ export function useReviews(options: UseReviewsOptions = {}): UseReviewsReturn {
   const sources = computed(() => data.value?.sources || [])
   const nextPageToken = computed(() => data.value?.nextPageToken)
   const totalAvailable = computed(() => data.value?.totalAvailable)
+  const summaries = computed(() => data.value?.summaries || [])
 
   const refresh = async () => {
     await _refresh()
@@ -80,6 +83,7 @@ export function useReviews(options: UseReviewsOptions = {}): UseReviewsReturn {
     sources,
     nextPageToken,
     totalAvailable,
+    summaries,
     pending,
     error,
     refresh,

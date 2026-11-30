@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 
 import { $fetch } from 'ofetch'
-import { moderateReviews } from '../src/runtime/server/utils/moderation'
-import type { NormalizedReview, ModerationConfig } from '../src/runtime/types'
+import { moderateInsights, moderateReviews, moderateSummaries } from '../src/runtime/server/utils/moderation'
+import type { NormalizedReview, ModerationConfig, PlatformSummary, ReviewInsights } from '../src/runtime/types'
 
 vi.mock('ofetch', () => ({
   $fetch: vi.fn(),
@@ -223,5 +223,116 @@ describe('moderateReviews', () => {
         }),
       }),
     )
+  })
+})
+
+// Perspective mock: any text containing "TOXIC" scores above the threshold
+function mockPerspectiveByText() {
+  mockedFetch.mockImplementation((async (_url: string, opts: { body: { comment: { text: string } } }) => ({
+    attributeScores: {
+      TOXICITY: { summaryScore: { value: opts.body.comment.text.includes('TOXIC') ? 0.95 : 0.05 } },
+    },
+  })) as unknown as typeof $fetch)
+}
+
+describe('moderateInsights', () => {
+  const config: ModerationConfig = {
+    enabled: true,
+    provider: 'perspective',
+    apiKey: 'test-perspective-key',
+    toxicityThreshold: 0.7,
+    action: 'filter',
+  }
+
+  function createInsights(): ReviewInsights {
+    return {
+      provider: 'signalshelf',
+      reviewsAnalyzed: 3,
+      averageRating: 3,
+      ratingDistribution: {},
+      trend: {},
+      aspects: {},
+      sources: {},
+      reviews: [createReview({ text: 'Lovely' }), createReview({ text: 'TOXIC review' })],
+      latestNegative: [createReview({ rating: 1, text: 'TOXIC complaint' }), createReview({ rating: 2, text: 'Cold room' })],
+      highlights: [
+        { text: 'Friendly staff', raw: 'Friendly staff' },
+        { text: 'TOXIC highlight', raw: 'TOXIC highlight' },
+        { text: '', raw: { score: 1 } },
+      ],
+      fetchedAt: new Date().toISOString(),
+    }
+  }
+
+  it('filters toxic reviews, latest negatives and highlights', async () => {
+    mockedFetch.mockReset()
+    mockPerspectiveByText()
+
+    const result = await moderateInsights(createInsights(), config)
+
+    expect(result.reviews.map(r => r.text)).toEqual(['Lovely'])
+    expect(result.latestNegative.map(r => r.text)).toEqual(['Cold room'])
+    // Highlights without text are kept and not sent to the moderation API
+    expect(result.highlights.map(h => h.text)).toEqual(['Friendly staff', ''])
+    expect(mockedFetch).toHaveBeenCalledTimes(6)
+    // Pass-through analysis is untouched
+    expect(result.averageRating).toBe(3)
+  })
+
+  it('flags instead of filtering when action is flag', async () => {
+    mockedFetch.mockReset()
+    mockPerspectiveByText()
+
+    const result = await moderateInsights(createInsights(), { ...config, action: 'flag' })
+
+    expect(result.highlights).toHaveLength(3)
+    expect(result.highlights[1]!.moderation?.flagged).toBe(true)
+    expect(result.highlights[0]!.moderation?.flagged).toBe(false)
+    expect(result.highlights[2]!.moderation).toBeUndefined()
+    expect(result.latestNegative[0]!.moderation?.flagged).toBe(true)
+  })
+
+  it('returns insights unchanged when moderation is disabled', async () => {
+    mockedFetch.mockReset()
+    const insights = createInsights()
+
+    const result = await moderateInsights(insights, { ...config, enabled: false })
+
+    expect(result).toBe(insights)
+    expect(mockedFetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('moderateSummaries', () => {
+  const config: ModerationConfig = {
+    enabled: true,
+    provider: 'perspective',
+    apiKey: 'test-perspective-key',
+    action: 'filter',
+  }
+
+  it('filters toxic snippets and keeps summaries without snippets', async () => {
+    mockedFetch.mockReset()
+    mockPerspectiveByText()
+
+    const summaries: PlatformSummary[] = [
+      {
+        provider: 'signalshelf',
+        platform: 'tripadvisor',
+        rating: 4,
+        snippets: [{ id: 'a', text: 'Great view' }, { id: 'b', text: 'TOXIC snippet' }],
+      },
+      { provider: 'signalshelf', platform: 'tripadvisor', rating: 3 },
+    ]
+
+    const result = await moderateSummaries(summaries, config)
+
+    expect(result![0]!.snippets!.map(s => s.id)).toEqual(['a'])
+    expect(result![0]!.rating).toBe(4)
+    expect(result![1]).toBe(summaries[1])
+  })
+
+  it('returns undefined when there are no summaries', async () => {
+    expect(await moderateSummaries(undefined, config)).toBeUndefined()
   })
 })

@@ -2,7 +2,7 @@ import { defineEventHandler, getQuery, createError } from 'h3'
 import { useRuntimeConfig } from '#imports'
 import { getProvider } from '../../utils/providers'
 import { buildCollection } from '../../utils/aggregate'
-import { moderateReviews } from '../../utils/moderation'
+import { moderateReviews, moderateSummaries } from '../../utils/moderation'
 import type { FetchReviewsOptions, ReviewProvider } from '../../../types'
 
 export default defineEventHandler(async (event) => {
@@ -45,14 +45,17 @@ export default defineEventHandler(async (event) => {
       : result.reviews
 
     // Content moderation
+    let summaries = result.summaries
     if (reviewsConfig.moderation?.enabled) {
       filtered = await moderateReviews(filtered, reviewsConfig.moderation)
+      summaries = await moderateSummaries(summaries, reviewsConfig.moderation)
     }
 
     return {
       ...buildCollection(filtered),
       totalAvailable: result.totalAvailable,
       nextPageToken: result.nextPageToken,
+      summaries,
     }
   }
   catch (error: unknown) {

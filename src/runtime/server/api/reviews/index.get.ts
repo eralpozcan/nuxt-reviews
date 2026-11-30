@@ -2,8 +2,8 @@ import { defineEventHandler, getQuery, createError } from 'h3'
 import { useRuntimeConfig } from '#imports'
 import { getProvider } from '../../utils/providers'
 import { buildCollection } from '../../utils/aggregate'
-import { moderateReviews } from '../../utils/moderation'
-import type { FetchReviewsOptions, NormalizedReview, ReviewProvider } from '../../../types'
+import { moderateReviews, moderateSummaries } from '../../utils/moderation'
+import type { FetchReviewsOptions, NormalizedReview, PlatformSummary, ReviewProvider } from '../../../types'
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
@@ -27,6 +27,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const allReviews: NormalizedReview[] = []
+  const summaries: PlatformSummary[] = []
   const errors: Array<{ provider: string, error: string }> = []
 
   // Fetch from all configured providers in parallel
@@ -47,6 +48,9 @@ export default defineEventHandler(async (event) => {
     const provider = configuredProviders[i]!
     if (result.status === 'fulfilled') {
       allReviews.push(...result.value.reviews)
+      if ('summaries' in result.value && result.value.summaries) {
+        summaries.push(...result.value.summaries)
+      }
     }
     else {
       console.error(`[nuxt-reviews] Provider ${provider} fetch failed:`, result.reason)
@@ -63,8 +67,10 @@ export default defineEventHandler(async (event) => {
     : allReviews
 
   // Content moderation
+  let moderatedSummaries: typeof summaries | undefined = summaries
   if (reviewsConfig.moderation?.enabled) {
     filtered = await moderateReviews(filtered, reviewsConfig.moderation)
+    moderatedSummaries = await moderateSummaries(summaries, reviewsConfig.moderation)
   }
 
   // Sort all reviews by date (newest first)
@@ -74,6 +80,7 @@ export default defineEventHandler(async (event) => {
 
   return {
     ...buildCollection(filtered),
+    summaries: moderatedSummaries?.length ? moderatedSummaries : undefined,
     errors: errors.length > 0 ? errors : undefined,
   }
 })

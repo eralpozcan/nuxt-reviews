@@ -5,6 +5,8 @@ import type {
   ModerationResult,
   ModerationScores,
   PerspectiveAttribute,
+  PlatformSummary,
+  ReviewInsights,
 } from '../../types'
 
 // ============================================================
@@ -140,6 +142,66 @@ async function analyzeReview(
 }
 
 /**
+ * Moderate any list of text-bearing items.
+ * - action: 'filter' → removes flagged items from the list
+ * - action: 'flag'   → keeps all items but attaches moderation data
+ * Items without text are kept untouched.
+ */
+export async function moderateItems<T extends { moderation?: ModerationResult }>(
+  items: T[],
+  config: ModerationConfig,
+  getText: (item: T) => string,
+  getLanguage?: (item: T) => string | undefined,
+): Promise<T[]> {
+  if (!config.enabled || !config.apiKey) {
+    return items
+  }
+
+  const threshold = config.toxicityThreshold ?? 0.7
+  const action = config.action ?? 'filter'
+
+  // Analyze all items in parallel (batched to avoid rate limits)
+  const BATCH_SIZE = 10
+  const moderated: T[] = []
+
+  for (let i = 0; i < items.length; i += BATCH_SIZE) {
+    const batch = items.slice(i, i + BATCH_SIZE)
+
+    const results = await Promise.allSettled(
+      batch.map((item) => {
+        const text = getText(item).trim()
+        return text ? analyzeReview(text, config, getLanguage?.(item)) : Promise.resolve(null)
+      }),
+    )
+
+    for (const [j, result] of results.entries()) {
+      const item = batch[j]!
+
+      if (result.status === 'rejected' || result.value === null) {
+        // If moderation fails (or there is no text), keep the item without moderation data
+        moderated.push(item)
+        continue
+      }
+
+      const moderationResult = result.value
+      moderationResult.flagged = moderationResult.scores.toxicity >= threshold
+
+      if (action === 'flag') {
+        moderated.push({ ...item, moderation: moderationResult })
+      }
+      else {
+        // action === 'filter': only keep non-flagged items
+        if (!moderationResult.flagged) {
+          moderated.push(item)
+        }
+      }
+    }
+  }
+
+  return moderated
+}
+
+/**
  * Moderate a list of reviews.
  * - action: 'filter' → removes flagged reviews from the list
  * - action: 'flag'   → keeps all reviews but attaches moderation data
@@ -148,53 +210,44 @@ export async function moderateReviews(
   reviews: NormalizedReview[],
   config: ModerationConfig,
 ): Promise<NormalizedReview[]> {
+  return moderateItems(
+    reviews,
+    config,
+    review => `${review.title || ''} ${review.text}`,
+    review => review.language,
+  )
+}
+
+/** Moderate the text snippets carried by platform summaries (e.g. Tripadvisor) */
+export async function moderateSummaries(
+  summaries: PlatformSummary[] | undefined,
+  config: ModerationConfig,
+): Promise<PlatformSummary[] | undefined> {
+  if (!summaries || !config.enabled || !config.apiKey) {
+    return summaries
+  }
+
+  return Promise.all(summaries.map(async summary => (
+    summary.snippets?.length
+      ? { ...summary, snippets: await moderateItems(summary.snippets, config, s => s.text) }
+      : summary
+  )))
+}
+
+/** Moderate every user-visible text in review insights: reviews, latest negatives and highlights */
+export async function moderateInsights(
+  insights: ReviewInsights,
+  config: ModerationConfig,
+): Promise<ReviewInsights> {
   if (!config.enabled || !config.apiKey) {
-    return reviews
+    return insights
   }
 
-  const threshold = config.toxicityThreshold ?? 0.7
-  const action = config.action ?? 'filter'
+  const [reviews, latestNegative, highlights] = await Promise.all([
+    moderateReviews(insights.reviews, config),
+    moderateReviews(insights.latestNegative, config),
+    moderateItems(insights.highlights, config, h => h.text),
+  ])
 
-  // Analyze all reviews in parallel (batched to avoid rate limits)
-  const BATCH_SIZE = 10
-  const moderated: NormalizedReview[] = []
-
-  for (let i = 0; i < reviews.length; i += BATCH_SIZE) {
-    const batch = reviews.slice(i, i + BATCH_SIZE)
-
-    const results = await Promise.allSettled(
-      batch.map(review =>
-        analyzeReview(
-          `${review.title || ''} ${review.text}`.trim(),
-          config,
-          review.language,
-        ),
-      ),
-    )
-
-    for (const [j, result] of results.entries()) {
-      const review = batch[j]!
-
-      if (result.status === 'rejected') {
-        // If moderation fails, keep the review without moderation data
-        moderated.push(review)
-        continue
-      }
-
-      const moderationResult = result.value
-      moderationResult.flagged = moderationResult.scores.toxicity >= threshold
-
-      if (action === 'flag') {
-        moderated.push({ ...review, moderation: moderationResult })
-      }
-      else {
-        // action === 'filter': only keep non-flagged reviews
-        if (!moderationResult.flagged) {
-          moderated.push(review)
-        }
-      }
-    }
-  }
-
-  return moderated
+  return { ...insights, reviews, latestNegative, highlights }
 }

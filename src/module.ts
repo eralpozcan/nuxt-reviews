@@ -55,6 +55,12 @@ const nuxtReviews: NuxtModule<ModuleOptions, ModuleOptions, false> = defineNuxtM
     // Register server API routes
     const apiPrefix = options.apiPrefix || '/api/_reviews'
 
+    // Registered before `/:provider` so the static route wins
+    addServerHandler({
+      route: `${apiPrefix}/insights`,
+      handler: resolve('./runtime/server/api/reviews/insights.get'),
+    })
+
     addServerHandler({
       route: `${apiPrefix}/:provider`,
       handler: resolve('./runtime/server/api/reviews/[provider].get'),

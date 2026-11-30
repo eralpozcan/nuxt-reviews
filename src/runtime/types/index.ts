@@ -7,7 +7,7 @@
 export type ReviewProvider = 'google' | 'trustpilot' | 'serpapi' | 'outscraper' | 'signalshelf' | 'bookingcom' | 'mock'
 
 /** Upstream platforms reachable through the SignalShelf provider */
-export type SignalShelfPlatform = 'google-maps' | 'trustpilot' | 'google-play' | 'app-store'
+export type SignalShelfPlatform = 'google-maps' | 'trustpilot' | 'google-play' | 'app-store' | 'tripadvisor'
 
 /** Author of a review */
 export interface ReviewAuthor {
@@ -158,6 +158,87 @@ export interface ReviewCollection {
   totalAvailable?: number
   /** Token for fetching the next page (single-provider mode only) */
   nextPageToken?: string
+  /**
+   * Platform-level rating summaries for sources that do not expose per-review ratings
+   * (e.g. Tripadvisor via SignalShelf). Not included in `aggregate`.
+   */
+  summaries?: PlatformSummary[]
+}
+
+/** A short review excerpt without a rating (e.g. Tripadvisor widget snippets) */
+export interface ReviewSnippet {
+  id?: string
+  text: string
+  url?: string
+  /** Whether the source truncated the text */
+  truncated?: boolean
+  /** Moderation result (only present when moderation is enabled with action: 'flag') */
+  moderation?: ModerationResult
+}
+
+/** A highlight inferred by SignalShelf from review text */
+export interface ReviewHighlight {
+  /** Highlight text (empty when SignalShelf returned a non-text highlight) */
+  text: string
+  /** Highlight as returned by SignalShelf */
+  raw: unknown
+  /** Moderation result (only present when moderation is enabled with action: 'flag') */
+  moderation?: ModerationResult
+}
+
+/** Rating summary of a business on one platform, as reported by that platform */
+export interface PlatformSummary {
+  /** Provider that fetched the summary */
+  provider: ReviewProvider
+  /** Platform the summary describes */
+  platform: SignalShelfPlatform
+  /** Business/listing name */
+  name?: string
+  /** Platform rating (Tripadvisor bubble rating is already on a 1-5 scale) */
+  rating?: number
+  /** Total reviews on the platform */
+  reviewCount?: number
+  /** Listing URL */
+  url?: string
+  /** Popularity ranking as reported by the platform (shape is platform-specific) */
+  ranking?: Record<string, unknown>
+  /** Latest review excerpts (no per-review rating) */
+  snippets?: ReviewSnippet[]
+  /** Provider-specific raw data */
+  raw?: Record<string, unknown>
+}
+
+// ============================================================
+// Review Insights (SignalShelf /v1/reviews/intelligence)
+// ============================================================
+
+/**
+ * Cross-platform review analysis computed by SignalShelf.
+ * `trend`, `aspects` and `sources` are passed through as returned by the API;
+ * reviews, latest negatives and highlights are normalized and go through moderation.
+ */
+export interface ReviewInsights {
+  provider: 'signalshelf'
+  /** Number of reviews the analysis is based on */
+  reviewsAnalyzed: number
+  /** Average rating across analyzed reviews (1-5) */
+  averageRating: number
+  /** Rating distribution as returned by SignalShelf */
+  ratingDistribution: Record<string, number>
+  /** Rating trend (last 30 days vs earlier) */
+  trend: Record<string, unknown>
+  /** Aspect sentiment (service, price, food, staff, …) */
+  aspects: Record<string, unknown>
+  /** Highlights inferred from review text */
+  highlights: ReviewHighlight[]
+  /** Latest negative reviews, normalized */
+  latestNegative: NormalizedReview[]
+  /** Per-source details as returned by SignalShelf */
+  sources: Record<string, unknown>
+  /** Reviews that were analyzed, normalized */
+  reviews: NormalizedReview[]
+  /** When the data was fetched (ISO 8601) */
+  fetchedAt: string
 }
 
 // ============================================================
@@ -227,6 +308,15 @@ export interface SignalShelfGooglePlaySource {
   region?: string
 }
 
+export interface SignalShelfTripadvisorSource {
+  /** Tripadvisor listing URL (…-g<geo>-d<location id>-…). Provide this or `locationId`. */
+  url?: string
+  /** Tripadvisor location id (the d<number> in listing URLs) */
+  locationId?: string
+  /** Widget language (default: en_US) */
+  lang?: string
+}
+
 export interface SignalShelfAppStoreSource {
   /** Numeric App Store id, id-prefixed id or apps.apple.com URL */
   appId: string
@@ -249,6 +339,8 @@ export interface SignalShelfProviderConfig {
     trustpilot?: SignalShelfTrustpilotSource
     googlePlay?: SignalShelfGooglePlaySource
     appStore?: SignalShelfAppStoreSource
+    /** Tripadvisor returns a rating summary + snippets only (no per-review ratings), exposed as `summaries` */
+    tripadvisor?: SignalShelfTripadvisorSource
   }
 }
 
@@ -322,6 +414,8 @@ export interface ProviderResult {
   totalAvailable?: number
   /** Token for fetching next page (if supported) */
   nextPageToken?: string
+  /** Platform-level summaries (if supported) */
+  summaries?: PlatformSummary[]
 }
 
 /** Interface that all provider adapters must implement */
