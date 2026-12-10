@@ -4,16 +4,35 @@
 
 <h1 align="center">nuxt-reviews</h1>
 
-[![npm version][npm-version-src]][npm-version-href]
-[![npm downloads][npm-downloads-src]][npm-downloads-href]
-[![License][license-src]][license-href]
-[![Nuxt][nuxt-src]][nuxt-href]
+<p align="center">
+  Fetch, normalize and aggregate reviews from Google Places, Trustpilot, Booking.com and more with a single composable.
+  <br>Typed, cached, moderated — with Schema.org JSON-LD built in.
+</p>
 
-A Nuxt module to fetch and aggregate reviews from multiple tourism & review platforms with a single composable.
+<p align="center">
+  <img src="https://cdn.simpleicons.org/google" alt="Google" height="22" />&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/trustpilot" alt="Trustpilot" height="22" />&nbsp;&nbsp;
+  <img src="https://cdn.simpleicons.org/bookingdotcom" alt="Booking.com" height="22" />&nbsp;&nbsp;
+  <img src="https://serpapi.com/favicon.ico" alt="SerpAPI" height="22" />&nbsp;&nbsp;
+  <img src="https://signalshelf.dev/favicon.svg" alt="SignalShelf" height="22" />
+</p>
 
-- [✨  Release Notes](/CHANGELOG.md)
-- [📖  Online Documentation](https://nuxt-reviews.netlify.app)
-- [🟢  Online Playground](https://nuxt-reviews.netlify.app/playground)
+<p align="center">
+  <a href="https://npmjs.com/package/nuxt-reviews"><img src="https://img.shields.io/npm/v/nuxt-reviews/latest.svg?style=flat&colorA=020420&colorB=00DC82" alt="npm version" /></a>
+  <a href="https://npm.chart.dev/nuxt-reviews"><img src="https://img.shields.io/npm/dm/nuxt-reviews.svg?style=flat&colorA=020420&colorB=00DC82" alt="npm downloads" /></a>
+  <a href="https://npmjs.com/package/nuxt-reviews"><img src="https://img.shields.io/npm/l/nuxt-reviews.svg?style=flat&colorA=020420&colorB=00DC82" alt="License" /></a>
+  <a href="https://nuxt.com"><img src="https://img.shields.io/badge/Nuxt-020420?logo=nuxt" alt="Nuxt" /></a>
+</p>
+
+<p align="center"><b>English</b> · <a href="README.tr.md">Türkçe</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a></p>
+
+<p align="center">
+  <a href="/CHANGELOG.md">✨  Release Notes</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="https://nuxt-reviews.netlify.app">📖  Online Documentation</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="https://nuxt-reviews.netlify.app/playground">🟢  Online Playground</a>
+</p>
+
+<p align="center">
+  <b>Contents:</b> <a href="#features">Features</a> · <a href="#try-it-without-an-api-key">Try it without a key</a> · <a href="#quick-setup">Quick Setup</a> · <a href="#how-it-works">How It Works</a> · <a href="#content-moderation">Content Moderation</a> · <a href="#component-kit">Component Kit</a> · <a href="#schemaorg-json-ld">Schema.org JSON-LD</a> · <a href="#providers">Providers</a> · <a href="#environment-variables">Environment Variables</a> · <a href="#contribution">Contribution</a>
+</p>
 
 ## Features
 
@@ -27,6 +46,31 @@ A Nuxt module to fetch and aggregate reviews from multiple tourism & review plat
 - 🎨  **Component kit** — `<ReviewStars>`, `<ReviewCard>`, `<ReviewList>`, `<ReviewSummary>` ready to use
 - 🔍  **Schema.org JSON-LD** — Auto-inject structured data for Google rich snippets
 - 🎯  **Type-safe** — Full TypeScript support with provider-specific configs
+
+## Try It Without an API Key
+
+The built-in mock provider needs no credentials — handy for a first look:
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['nuxt-reviews'],
+  reviews: { providers: { mock: {} } },
+})
+```
+
+```vue
+<script setup>
+const { reviews, aggregate } = useReviews({ provider: 'mock' })
+</script>
+
+<template>
+  <ReviewSummary v-if="aggregate" :aggregate="aggregate" />
+  <ReviewList :reviews="reviews" />
+</template>
+```
+
+See it running live in the [docs](https://nuxt-reviews.netlify.app/guide/components) and the [playground](https://nuxt-reviews.netlify.app/playground).
 
 ## Quick Setup
 
@@ -118,95 +162,7 @@ GET /api/_reviews
 GET /api/_reviews?limit=20&language=tr
 ```
 
-<details>
-<summary><strong>Example Response — Aggregated (All Providers)</strong></summary>
-
-```json
-{
-  "reviews": [
-    {
-      "id": "trustpilot_67abc123",
-      "provider": "trustpilot",
-      "rating": 5,
-      "text": "Harika bir otel deneyimiydi, personel cok ilgiliydi.",
-      "title": "Mukemmel tatil",
-      "author": {
-        "name": "Ahmet Y.",
-        "avatar": null,
-        "url": null
-      },
-      "publishedAt": "2025-03-20T14:30:00Z",
-      "language": "tr",
-      "isVerified": true,
-      "likes": 3,
-      "businessResponse": {
-        "text": "Degerli misafirimiz, guzel yorumunuz icin tesekkur ederiz!",
-        "publishedAt": "2025-03-21T09:00:00Z"
-      }
-    },
-    {
-      "id": "google_places_reviews_0",
-      "provider": "google",
-      "rating": 4,
-      "text": "Great location, clean rooms. Breakfast could be better.",
-      "title": null,
-      "author": {
-        "name": "Sarah M.",
-        "avatar": "https://lh3.googleusercontent.com/a/photo.jpg",
-        "url": "https://www.google.com/maps/contrib/12345"
-      },
-      "publishedAt": "2025-03-18T10:15:00Z",
-      "language": "en",
-      "isVerified": false,
-      "likes": null,
-      "businessResponse": null
-    },
-    {
-      "id": "serpapi_1711234567_0",
-      "provider": "serpapi",
-      "rating": 5,
-      "text": "Manzara muhtesem, havuz alani cok guzeldi.",
-      "title": null,
-      "author": {
-        "name": "Mehmet K.",
-        "avatar": "https://lh3.googleusercontent.com/a/photo2.jpg",
-        "url": "https://www.google.com/maps/contrib/67890",
-        "reviewCount": 42
-      },
-      "publishedAt": "2025-03-15T08:20:00Z",
-      "language": "tr",
-      "likes": 7,
-      "images": [
-        "https://lh5.googleusercontent.com/p/review-photo.jpg"
-      ],
-      "businessResponse": {
-        "text": "Tekrar bekleriz!",
-        "publishedAt": "2025-03-16T11:00:00Z"
-      }
-    }
-  ],
-  "aggregate": {
-    "average": 4.7,
-    "total": 3,
-    "distribution": {
-      "1": 0,
-      "2": 0,
-      "3": 0,
-      "4": 1,
-      "5": 2
-    }
-  },
-  "sources": [
-    { "provider": "trustpilot", "count": 1, "average": 5.0 },
-    { "provider": "google", "count": 1, "average": 4.0 },
-    { "provider": "serpapi", "count": 1, "average": 5.0 }
-  ],
-  "fetchedAt": "2025-03-22T12:00:00.000Z",
-  "errors": null
-}
-```
-
-</details>
+Example JSON responses: [REST API docs](https://nuxt-reviews.netlify.app/guide/rest-api) · types: [Types reference](https://nuxt-reviews.netlify.app/api/types).
 
 ### Single Provider Mode
 
@@ -221,106 +177,9 @@ GET /api/_reviews/trustpilot
 GET /api/_reviews/google?language=en&limit=5
 ```
 
-<details>
-<summary><strong>Example Response — Single Provider (Trustpilot)</strong></summary>
-
-```json
-{
-  "reviews": [
-    {
-      "id": "trustpilot_67abc123",
-      "provider": "trustpilot",
-      "rating": 5,
-      "text": "Harika bir otel deneyimiydi, personel cok ilgiliydi.",
-      "title": "Mukemmel tatil",
-      "author": {
-        "name": "Ahmet Y."
-      },
-      "publishedAt": "2025-03-20T14:30:00Z",
-      "language": "tr",
-      "isVerified": true,
-      "likes": 3,
-      "businessResponse": {
-        "text": "Degerli misafirimiz, guzel yorumunuz icin tesekkur ederiz!",
-        "publishedAt": "2025-03-21T09:00:00Z"
-      }
-    },
-    {
-      "id": "trustpilot_67abc456",
-      "provider": "trustpilot",
-      "rating": 4,
-      "text": "Overall good experience but check-in was slow.",
-      "title": "Good but room for improvement",
-      "author": {
-        "name": "John D."
-      },
-      "publishedAt": "2025-03-19T16:45:00Z",
-      "language": "en",
-      "isVerified": true,
-      "likes": 1,
-      "businessResponse": null
-    }
-  ],
-  "aggregate": {
-    "average": 4.5,
-    "total": 2,
-    "distribution": {
-      "1": 0,
-      "2": 0,
-      "3": 0,
-      "4": 1,
-      "5": 1
-    }
-  },
-  "sources": [
-    { "provider": "trustpilot", "count": 2, "average": 4.5 }
-  ],
-  "fetchedAt": "2025-03-22T12:00:00.000Z",
-  "totalAvailable": 486,
-  "nextPageToken": null
-}
-```
-
-</details>
-
 ### Error Handling (Partial Failure)
 
-When using aggregated mode, if one provider fails the others still return. Failed providers are listed in `errors`:
-
-<details>
-<summary><strong>Example Response — Partial Failure</strong></summary>
-
-```json
-{
-  "reviews": [
-    {
-      "id": "trustpilot_67abc123",
-      "provider": "trustpilot",
-      "rating": 5,
-      "text": "Amazing hotel!",
-      "author": { "name": "Jane D." },
-      "publishedAt": "2025-03-20T14:30:00Z"
-    }
-  ],
-  "aggregate": {
-    "average": 5.0,
-    "total": 1,
-    "distribution": { "1": 0, "2": 0, "3": 0, "4": 0, "5": 1 }
-  },
-  "sources": [
-    { "provider": "trustpilot", "count": 1, "average": 5.0 }
-  ],
-  "fetchedAt": "2025-03-22T12:00:00.000Z",
-  "errors": [
-    {
-      "provider": "google",
-      "error": "Request failed with status 403: API key expired"
-    }
-  ]
-}
-```
-
-</details>
+In aggregated mode a failing provider does not break the request: the others still return and the failure is listed in the `errors` array of the response ([example](https://nuxt-reviews.netlify.app/guide/rest-api#partial-failure)).
 
 ### Composable Options
 
@@ -375,14 +234,7 @@ Query params:
 
 ## Content Moderation
 
-Review platforms do basic moderation before publishing, but mild profanity, passive-aggressive insults, and non-English abuse (especially Turkish, Russian) can still slip through. The module provides **server-side content moderation** that analyzes every review before it reaches your frontend.
-
-### Supported Moderation Providers
-
-| Provider | Languages | Free Tier | Best For |
-|---|---|---|---|
-| **Google Perspective API** | 40+ (TR, EN, DE, RU included) | Generous | Multi-language projects |
-| **OpenAI Moderation API** | Multi-language | Free with API key | Projects already using OpenAI |
+Server-side toxicity filtering (Google Perspective API or OpenAI Moderation) runs on every review before it reaches your frontend. Aggregate ratings are computed from the final, filtered list.
 
 ### Configuration
 
@@ -407,168 +259,20 @@ reviews: {
 }
 ```
 
-### Actions: Filter vs Flag
+| Action | Behavior |
+|---|---|
+| `filter` | Toxic reviews are **removed** from the response (public sites) |
+| `flag` | All reviews are returned; toxic ones get a `moderation` field (admin dashboards) |
 
-| Action | Behavior | Use Case |
-|---|---|---|
-| `filter` | Toxic reviews are **removed** from the response entirely | Public-facing websites — visitors never see abusive content |
-| `flag` | All reviews are returned, toxic ones have `moderation` data attached | Admin dashboards — you decide what to show/hide |
-
-### How It Works
-
-1. Reviews are fetched from providers (Google, Trustpilot, etc.)
-2. `minRating` filter is applied (if configured)
-3. Each review text is sent to the moderation API for toxicity analysis
-4. Based on `action`:
-   - `filter`: Reviews with `toxicity >= threshold` are removed
-   - `flag`: All reviews kept, flagged ones get `moderation` field attached
-5. Aggregate ratings are computed from the **final** filtered list
-
-### Example: Flagged Review (action: 'flag')
-
-When using `action: 'flag'`, toxic reviews include moderation scores:
-
-```json
-{
-  "id": "trustpilot_99xyz",
-  "provider": "trustpilot",
-  "rating": 1,
-  "text": "Worst hotel ever, staff was incredibly rude and [offensive content]...",
-  "author": { "name": "Angry Guest" },
-  "publishedAt": "2025-03-19T08:00:00Z",
-  "moderation": {
-    "flagged": true,
-    "scores": {
-      "toxicity": 0.89,
-      "severeToxicity": 0.45,
-      "insult": 0.92,
-      "profanity": 0.87,
-      "threat": 0.12,
-      "identityAttack": 0.05
-    },
-    "provider": "perspective"
-  }
-}
-```
-
-### Example: Clean Review (action: 'flag')
-
-Non-toxic reviews also get scores (useful for analytics):
-
-```json
-{
-  "id": "google_places_reviews_0",
-  "provider": "google",
-  "rating": 4,
-  "text": "Great location, clean rooms. Breakfast could be better.",
-  "author": { "name": "Sarah M." },
-  "publishedAt": "2025-03-18T10:15:00Z",
-  "moderation": {
-    "flagged": false,
-    "scores": {
-      "toxicity": 0.08,
-      "severeToxicity": 0.01,
-      "insult": 0.05,
-      "profanity": 0.02,
-      "threat": 0.00,
-      "identityAttack": 0.00
-    },
-    "provider": "perspective"
-  }
-}
-```
-
-### Threshold Guide
-
-| Threshold | Sensitivity | Filters |
-|---|---|---|
-| `0.5` | High — aggressive filtering | Mild negativity, sarcasm, borderline content |
-| `0.7` | **Recommended** — balanced | Clear insults, profanity, harassment |
-| `0.9` | Low — only extreme cases | Severe hate speech, explicit threats |
-
-### Environment Variables
-
-```env
-# Google Perspective API (recommended)
-NUXT_REVIEWS_MODERATION_API_KEY=your_perspective_api_key
-
-# Or OpenAI
-NUXT_REVIEWS_MODERATION_API_KEY=your_openai_api_key
-```
-
-### Getting a Perspective API Key
-
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Enable the **Perspective Comment Analyzer API**
-3. Create an API key
-4. No billing required for moderate usage
-
-## Mock Provider
-
-For development and testing without API keys, use the built-in mock provider:
-
-```ts
-// nuxt.config.ts
-reviews: {
-  providers: {
-    mock: {},  // no configuration needed
-  },
-}
-```
-
-Returns 12 realistic hotel reviews in **7 languages** (TR, EN, FR, DE, ES, IT, RU, JA) with ratings, author info, business responses, and verified flags. Supports all standard filters (`language`, `limit`, `sort`, `minRating`).
-
-```vue
-<script setup>
-const { reviews, aggregate } = useReviews({ provider: 'mock' })
-// or with filters
-const { reviews: trOnly } = useReviews({ provider: 'mock', language: 'tr' })
-</script>
-```
+A `toxicityThreshold` of `0.7` is recommended; `0.5` is aggressive, `0.9` only catches extreme cases. Set the key via `NUXT_REVIEWS_MODERATION_API_KEY`. Full guide, flagged-review examples and Perspective API setup: [Content Moderation docs](https://nuxt-reviews.netlify.app/guide/moderation).
 
 ## Component Kit
 
-Four zero-dependency components are auto-registered and ready to use:
-
-### `<ReviewStars>`
-
-```vue
-<ReviewStars :rating="4.5" size="md" />
-<!-- size: 'sm' | 'md' | 'lg' -->
-```
-
-### `<ReviewCard>`
-
-```vue
-<ReviewCard :review="review" :show-provider="true" :show-response="true" :truncate="200" />
-```
-
-### `<ReviewList>`
-
-```vue
-<ReviewList :reviews="reviews" :loading="pending" :columns="2" show-provider>
-  <!-- Optional custom card slot -->
-  <template #review="{ review }">
-    <MyCustomCard :review="review" />
-  </template>
-</ReviewList>
-```
-
-### `<ReviewSummary>`
-
-```vue
-<ReviewSummary :aggregate="aggregate" title="Customer Reviews" :show-distribution="true" />
-```
-
-### Full example
+Four zero-dependency components are auto-registered: `<ReviewStars>`, `<ReviewCard>`, `<ReviewList>` and `<ReviewSummary>`.
 
 ```vue
 <script setup>
 const { reviews, aggregate, pending } = useReviews()
-useReviewSchema(reviews, aggregate, {
-  name: 'Grand Hotel Istanbul',
-  url: 'https://example.com',
-})
 </script>
 
 <template>
@@ -576,6 +280,8 @@ useReviewSchema(reviews, aggregate, {
   <ReviewList :reviews="reviews" :loading="pending" :columns="2" show-provider />
 </template>
 ```
+
+Props, slots and live examples: [Component Kit docs](https://nuxt-reviews.netlify.app/guide/components).
 
 ## Schema.org JSON-LD
 
@@ -599,15 +305,23 @@ Generates a `<script type="application/ld+json">` block with `AggregateRating` a
 
 ## Providers
 
-| Provider | Free | Pagination | Notes |
-|---|---|---|---|
-| **Mock** | Yes | No | 12 multilingual reviews, no API key needed |
-| **Google Places** | $200/mo credit | No (5 max) | Official API, limited reviews |
-| **Trustpilot** | Yes | Yes | Best free option with full pagination |
-| **SerpAPI** | No (~$50/mo) | Yes | Google reviews without the 5-review limit |
-| **Outscraper** | Free tier | Yes | Pay-per-use, good for bulk |
-| **SignalShelf** | 1,000 free credits | Yes | One key for Google Maps, Trustpilot, Google Play & App Store, plus a Tripadvisor summary and review insights; billed per request |
-| **Booking.com** *(beta)* | Partner only | Yes | Requires Connectivity Partner credentials |
+| | Provider | Free | Pagination | Notes |
+|---|---|---|---|---|
+| 🎭 | **Mock** | Yes | No | 12 multilingual reviews, no API key needed |
+| <img src="https://cdn.simpleicons.org/google" alt="" height="18" /> | **Google Places** | $200/mo credit | No (5 max) | Official API, limited reviews |
+| <img src="https://cdn.simpleicons.org/trustpilot" alt="" height="18" /> | **Trustpilot** | Yes | Yes | Best free option with full pagination |
+| <img src="https://serpapi.com/favicon.ico" alt="" height="18" /> | **SerpAPI** | No (~$50/mo) | Yes | Google reviews without the 5-review limit |
+| 🔎 | **Outscraper** | Free tier | Yes | Pay-per-use, good for bulk |
+| <img src="https://signalshelf.dev/favicon.svg" alt="" height="18" /> | **[SignalShelf](https://signalshelf.dev/platforms/google-maps)** | 1,000 free credits | Yes | One key for Google Maps, Trustpilot, Google Play & App Store, plus a Tripadvisor summary and review insights; billed per request |
+| <img src="https://cdn.simpleicons.org/bookingdotcom" alt="" height="18" /> | **Booking.com** *(beta)* | Partner only | Yes | Requires Connectivity Partner credentials |
+
+### Featured provider: SignalShelf
+
+<a href="https://signalshelf.dev/platforms/google-maps">
+  <img src="https://signalshelf.dev/social-card.png" alt="SignalShelf — Google Maps places and reviews, plus 30+ other platforms, under one API key" width="480" />
+</a>
+
+[**SignalShelf**](https://signalshelf.dev/platforms/google-maps) — Google Maps places and reviews, plus 30+ other platforms, under one API key. Pay as you go.
 
 ## Environment Variables
 
@@ -654,7 +368,6 @@ NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_PASSWORD=...
 ## License
 
 [MIT](./LICENSE) - [Eralp Ozcan](https://github.com/eralpozcan)
-
 
 <!-- Badges -->
 [npm-version-src]: https://img.shields.io/npm/v/nuxt-reviews/latest.svg?style=flat&colorA=020420&colorB=00DC82

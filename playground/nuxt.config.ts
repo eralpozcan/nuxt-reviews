@@ -163,6 +163,7 @@ export default defineNuxtConfig({
       '/guide/composables',
       '/guide/moderation',
       '/guide/components',
+      '/guide/rest-api',
       '/api/types'
     ]
   }
