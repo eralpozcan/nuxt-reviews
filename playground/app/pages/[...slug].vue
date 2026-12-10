@@ -24,17 +24,52 @@ const { data: surround } = await useAsyncData(`${route.path}-surround`, () => {
 const title = page.value.seo?.title || page.value.title
 const description = page.value.seo?.description || page.value.description
 
+const siteUrl = 'https://nuxt-reviews.netlify.app'
+
 useSeoMeta({
   title,
   ogTitle: title,
   description,
-  ogDescription: description
+  ogDescription: description,
+  ogType: 'article'
+})
+
+// Markdown twin of every docs page: easy to ingest for LLM crawlers (GEO).
+useHead({
+  link: [{ rel: 'alternate', type: 'text/markdown', href: `/raw${route.path}.md` }]
 })
 
 const headline = computed(() => findPageHeadline(navigation?.value, page.value?.path))
 
 defineOgImageComponent('Docs.satori', {
   headline: headline.value
+})
+
+useHead({
+  script: [{
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'TechArticle',
+          'headline': title,
+          'description': description,
+          'url': siteUrl + route.path,
+          'inLanguage': 'en',
+          'isPartOf': { '@type': 'WebSite', 'name': 'nuxt-reviews', 'url': siteUrl },
+          'author': { '@type': 'Person', 'name': 'Eralp Özcan' }
+        },
+        {
+          '@type': 'BreadcrumbList',
+          'itemListElement': [
+            { '@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': siteUrl },
+            { '@type': 'ListItem', 'position': 2, 'name': title, 'item': siteUrl + route.path }
+          ]
+        }
+      ]
+    })
+  }]
 })
 
 const links = computed(() => {

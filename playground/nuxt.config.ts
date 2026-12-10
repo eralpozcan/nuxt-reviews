@@ -21,7 +21,10 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   site: {
-    url: 'https://nuxt-reviews.netlify.app'
+    url: 'https://nuxt-reviews.netlify.app',
+    name: 'nuxt-reviews',
+    description: 'Nuxt module for fetching and aggregating reviews from Google Places, Trustpilot, SerpAPI, Outscraper, SignalShelf and Booking.com.',
+    defaultLocale: 'en'
   },
 
   content: {
@@ -121,7 +124,15 @@ export default defineNuxtConfig({
     }
   },
 
-  robots: {},
+  robots: {
+    // Explicitly welcome AI/answer-engine crawlers (GEO).
+    groups: [
+      {
+        userAgent: ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'CCBot'],
+        allow: ['/']
+      }
+    ]
+  },
 
   security: {
     headers: {
@@ -143,6 +154,8 @@ export default defineNuxtConfig({
 
   sitemap: {
     urls: [
+      '/',
+      '/playground',
       '/getting-started',
       '/getting-started/installation',
       '/getting-started/usage',

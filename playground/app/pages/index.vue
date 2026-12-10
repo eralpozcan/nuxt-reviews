@@ -1,11 +1,21 @@
 <script setup lang="ts">
+const faqs = [
+  { q: 'What is nuxt-reviews?', a: 'nuxt-reviews is an open-source Nuxt module that fetches reviews from Google Places, Trustpilot, SerpAPI, Outscraper, SignalShelf and Booking.com and normalizes them into one Schema.org-based format.' },
+  { q: 'Can I try it without an API key?', a: 'Yes. The built-in mock provider returns 12 multilingual hotel reviews with no configuration, and the docs examples run on it live.' },
+  { q: 'Does it support Schema.org structured data?', a: 'Yes. The useReviewSchema() composable injects Review and AggregateRating JSON-LD for Google rich results.' },
+  { q: 'How do I install it?', a: 'Run `npx nuxi module add nuxt-reviews`, then configure the providers you need under the reviews key in nuxt.config.ts.' },
+  { q: 'Does it filter toxic reviews?', a: 'Yes. Optional content moderation uses the Perspective API or OpenAI and can filter or flag flagged reviews.' }
+]
+
 useSeoMeta({
   titleTemplate: '',
-  title: 'nuxt-reviews',
-  ogTitle: 'nuxt-reviews',
-  description: 'Fetch and aggregate reviews from multiple platforms with a single Nuxt module.',
-  ogDescription: 'Fetch and aggregate reviews from multiple platforms with a single Nuxt module.'
+  title: 'nuxt-reviews — Nuxt module for aggregating reviews',
+  ogTitle: 'nuxt-reviews — Nuxt module for aggregating reviews',
+  description: 'Fetch and aggregate reviews from Google Places, Trustpilot, Booking.com and more with a single Nuxt module. Typed, cached, moderated, with Schema.org JSON-LD.',
+  ogDescription: 'Fetch and aggregate reviews from Google Places, Trustpilot, Booking.com and more with a single Nuxt module. Typed, cached, moderated, with Schema.org JSON-LD.'
 })
+
+defineOgImageComponent('Docs.satori', { headline: 'Nuxt Module' })
 
 useHead({
   script: [
@@ -15,7 +25,7 @@ useHead({
         '@context': 'https://schema.org',
         '@type': 'SoftwareApplication',
         'name': 'nuxt-reviews',
-        'description': 'Nuxt module for fetching and aggregating reviews from multiple platforms. Google Places, Trustpilot, SerpAPI, Outscraper, SignalShelf — all normalized into one unified format.',
+        'description': 'Nuxt module for fetching and aggregating reviews from multiple platforms. Google Places, Trustpilot, SerpAPI, Outscraper, SignalShelf, Booking.com — all normalized into one unified format.',
         'url': 'https://nuxt-reviews.netlify.app',
         'applicationCategory': 'DeveloperApplication',
         'operatingSystem': 'Nuxt',
@@ -26,6 +36,18 @@ useHead({
         },
         'softwareVersion': 'latest',
         'screenshot': 'https://nuxt-reviews.netlify.app/logo.png'
+      })
+    },
+    {
+      type: 'application/ld+json',
+      innerHTML: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        'mainEntity': faqs.map(f => ({
+          '@type': 'Question',
+          'name': f.q,
+          'acceptedAnswer': { '@type': 'Answer', 'text': f.a }
+        }))
       })
     }
   ]
@@ -45,7 +67,7 @@ useHead({
       </h1>
       <p class="text-xl text-muted max-w-2xl mb-10">
         Fetch and aggregate reviews from multiple platforms with a single Nuxt module.
-        Google Places, Trustpilot, SerpAPI, Outscraper, SignalShelf — all normalized into one unified format.
+        Google Places, Trustpilot, SerpAPI, Outscraper, SignalShelf, Booking.com — all normalized into one unified format.
       </p>
       <div class="flex gap-3">
         <UButton
@@ -97,6 +119,25 @@ useHead({
           icon="i-lucide-zap"
         />
       </div>
+
+      <section class="mt-20 max-w-3xl mx-auto">
+        <h2 class="text-2xl font-bold mb-6">
+          Frequently asked questions
+        </h2>
+        <dl class="space-y-6">
+          <div
+            v-for="f in faqs"
+            :key="f.q"
+          >
+            <dt class="font-semibold">
+              {{ f.q }}
+            </dt>
+            <dd class="text-muted mt-1">
+              {{ f.a }}
+            </dd>
+          </div>
+        </dl>
+      </section>
     </div>
   </div>
 </template>

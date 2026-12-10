@@ -471,6 +471,14 @@
 <script setup lang="ts">
 import type { ReviewInsights } from '../../../src/runtime/types'
 
+useSeoMeta({
+  title: 'Playground',
+  ogTitle: 'Playground',
+  description: 'Try nuxt-reviews live: fetch reviews from the built-in mock provider with no API key, or test Google Places, Trustpilot and SignalShelf with your own keys.',
+  ogDescription: 'Try nuxt-reviews live: fetch reviews from the built-in mock provider with no API key, or test Google Places, Trustpilot and SignalShelf with your own keys.'
+})
+defineOgImageComponent('Docs.satori', { headline: 'Playground' })
+
 const providers = [
   { id: 'mock' as const, label: 'Mock (no API key)' },
   { id: 'google' as const, label: 'Google Places' },
