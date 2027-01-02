@@ -22,18 +22,35 @@ function createReview(overrides: Partial<NormalizedReview> = {}): NormalizedRevi
   }
 }
 
+function openAIResponse(harassment: number) {
+  return {
+    results: [{
+      flagged: false,
+      category_scores: {
+        'hate': 0,
+        harassment,
+        'self-harm': 0,
+        'sexual': 0,
+        'violence': 0,
+        'hate/threatening': 0,
+        'harassment/threatening': 0,
+      },
+    }],
+  }
+}
+
 describe('moderateReviews', () => {
-  const perspectiveConfig: ModerationConfig = {
+  const openAIConfig: ModerationConfig = {
     enabled: true,
-    provider: 'perspective',
-    apiKey: 'test-perspective-key',
+    provider: 'openai',
+    apiKey: 'test-openai-key',
     toxicityThreshold: 0.7,
     action: 'filter',
   }
 
   it('returns reviews unchanged when moderation is disabled', async () => {
     const reviews = [createReview(), createReview()]
-    const config: ModerationConfig = { ...perspectiveConfig, enabled: false }
+    const config: ModerationConfig = { ...openAIConfig, enabled: false }
 
     const result = await moderateReviews(reviews, config)
 
@@ -43,14 +60,14 @@ describe('moderateReviews', () => {
 
   it('returns reviews unchanged when apiKey is missing', async () => {
     const reviews = [createReview()]
-    const config: ModerationConfig = { ...perspectiveConfig, apiKey: '' }
+    const config: ModerationConfig = { ...openAIConfig, apiKey: '' }
 
     const result = await moderateReviews(reviews, config)
 
     expect(result).toHaveLength(1)
   })
 
-  it('filters toxic reviews with perspective provider', async () => {
+  it('filters toxic reviews above the threshold', async () => {
     const reviews = [
       createReview({ text: 'Wonderful experience!' }),
       createReview({ text: 'Terrible horrible awful place!' }),
@@ -58,38 +75,11 @@ describe('moderateReviews', () => {
     ]
 
     mockedFetch
-      .mockResolvedValueOnce({
-        attributeScores: {
-          TOXICITY: { summaryScore: { value: 0.1 } },
-          SEVERE_TOXICITY: { summaryScore: { value: 0.05 } },
-          INSULT: { summaryScore: { value: 0.08 } },
-          PROFANITY: { summaryScore: { value: 0.02 } },
-          THREAT: { summaryScore: { value: 0.01 } },
-          IDENTITY_ATTACK: { summaryScore: { value: 0.0 } },
-        },
-      })
-      .mockResolvedValueOnce({
-        attributeScores: {
-          TOXICITY: { summaryScore: { value: 0.85 } },
-          SEVERE_TOXICITY: { summaryScore: { value: 0.6 } },
-          INSULT: { summaryScore: { value: 0.9 } },
-          PROFANITY: { summaryScore: { value: 0.8 } },
-          THREAT: { summaryScore: { value: 0.1 } },
-          IDENTITY_ATTACK: { summaryScore: { value: 0.05 } },
-        },
-      })
-      .mockResolvedValueOnce({
-        attributeScores: {
-          TOXICITY: { summaryScore: { value: 0.05 } },
-          SEVERE_TOXICITY: { summaryScore: { value: 0.01 } },
-          INSULT: { summaryScore: { value: 0.03 } },
-          PROFANITY: { summaryScore: { value: 0.01 } },
-          THREAT: { summaryScore: { value: 0.0 } },
-          IDENTITY_ATTACK: { summaryScore: { value: 0.0 } },
-        },
-      })
+      .mockResolvedValueOnce(openAIResponse(0.1))
+      .mockResolvedValueOnce(openAIResponse(0.85))
+      .mockResolvedValueOnce(openAIResponse(0.05))
 
-    const result = await moderateReviews(reviews, perspectiveConfig)
+    const result = await moderateReviews(reviews, openAIConfig)
 
     expect(result).toHaveLength(2)
     expect(result[0]!.text).toBe('Wonderful experience!')
@@ -102,29 +92,11 @@ describe('moderateReviews', () => {
       createReview({ text: 'Horrible staff!' }),
     ]
 
-    const config: ModerationConfig = { ...perspectiveConfig, action: 'flag' }
+    const config: ModerationConfig = { ...openAIConfig, action: 'flag' }
 
     mockedFetch
-      .mockResolvedValueOnce({
-        attributeScores: {
-          TOXICITY: { summaryScore: { value: 0.1 } },
-          SEVERE_TOXICITY: { summaryScore: { value: 0.05 } },
-          INSULT: { summaryScore: { value: 0.08 } },
-          PROFANITY: { summaryScore: { value: 0.02 } },
-          THREAT: { summaryScore: { value: 0.01 } },
-          IDENTITY_ATTACK: { summaryScore: { value: 0.0 } },
-        },
-      })
-      .mockResolvedValueOnce({
-        attributeScores: {
-          TOXICITY: { summaryScore: { value: 0.9 } },
-          SEVERE_TOXICITY: { summaryScore: { value: 0.5 } },
-          INSULT: { summaryScore: { value: 0.85 } },
-          PROFANITY: { summaryScore: { value: 0.7 } },
-          THREAT: { summaryScore: { value: 0.1 } },
-          IDENTITY_ATTACK: { summaryScore: { value: 0.05 } },
-        },
-      })
+      .mockResolvedValueOnce(openAIResponse(0.1))
+      .mockResolvedValueOnce(openAIResponse(0.9))
 
     const result = await moderateReviews(reviews, config)
 
@@ -132,7 +104,7 @@ describe('moderateReviews', () => {
 
     expect(result[0]!.moderation?.flagged).toBe(false)
     expect(result[0]!.moderation?.scores.toxicity).toBe(0.1)
-    expect(result[0]!.moderation?.provider).toBe('perspective')
+    expect(result[0]!.moderation?.provider).toBe('openai')
 
     expect(result[1]!.moderation?.flagged).toBe(true)
     expect(result[1]!.moderation?.scores.toxicity).toBe(0.9)
@@ -140,18 +112,9 @@ describe('moderateReviews', () => {
 
   it('respects custom toxicity threshold', async () => {
     const reviews = [createReview({ text: 'Meh, not great.' })]
-    const config: ModerationConfig = { ...perspectiveConfig, toxicityThreshold: 0.5 }
+    const config: ModerationConfig = { ...openAIConfig, toxicityThreshold: 0.5 }
 
-    mockedFetch.mockResolvedValueOnce({
-      attributeScores: {
-        TOXICITY: { summaryScore: { value: 0.6 } },
-        SEVERE_TOXICITY: { summaryScore: { value: 0.1 } },
-        INSULT: { summaryScore: { value: 0.3 } },
-        PROFANITY: { summaryScore: { value: 0.1 } },
-        THREAT: { summaryScore: { value: 0.0 } },
-        IDENTITY_ATTACK: { summaryScore: { value: 0.0 } },
-      },
-    })
+    mockedFetch.mockResolvedValueOnce(openAIResponse(0.6))
 
     const result = await moderateReviews(reviews, config)
 
@@ -163,83 +126,39 @@ describe('moderateReviews', () => {
 
     mockedFetch.mockRejectedValueOnce(new Error('API error'))
 
-    const result = await moderateReviews(reviews, perspectiveConfig)
+    const result = await moderateReviews(reviews, openAIConfig)
 
     expect(result).toHaveLength(1)
     expect(result[0]!.text).toBe('Nice hotel')
   })
 
-  it('works with openai moderation provider', async () => {
-    const reviews = [createReview({ text: 'Great service!' })]
-    const config: ModerationConfig = {
-      enabled: true,
-      provider: 'openai',
-      apiKey: 'test-openai-key',
-      toxicityThreshold: 0.7,
-      action: 'filter',
-    }
-
-    mockedFetch.mockResolvedValueOnce({
-      results: [{
-        flagged: false,
-        category_scores: {
-          'hate': 0.01,
-          'harassment': 0.02,
-          'self-harm': 0.0,
-          'sexual': 0.0,
-          'violence': 0.0,
-          'hate/threatening': 0.0,
-          'harassment/threatening': 0.01,
-        },
-      }],
-    })
-
-    const result = await moderateReviews(reviews, config)
-
-    expect(result).toHaveLength(1)
-  })
-
   it('combines title and text for analysis', async () => {
     const reviews = [createReview({ title: 'Bad Title', text: 'Bad content' })]
 
-    mockedFetch.mockResolvedValueOnce({
-      attributeScores: {
-        TOXICITY: { summaryScore: { value: 0.1 } },
-        SEVERE_TOXICITY: { summaryScore: { value: 0.05 } },
-        INSULT: { summaryScore: { value: 0.08 } },
-        PROFANITY: { summaryScore: { value: 0.02 } },
-        THREAT: { summaryScore: { value: 0.01 } },
-        IDENTITY_ATTACK: { summaryScore: { value: 0.0 } },
-      },
-    })
+    mockedFetch.mockResolvedValueOnce(openAIResponse(0.1))
 
-    await moderateReviews(reviews, perspectiveConfig)
+    await moderateReviews(reviews, openAIConfig)
 
     expect(mockedFetch).toHaveBeenCalledWith(
-      expect.stringContaining('commentanalyzer'),
+      expect.stringContaining('api.openai.com'),
       expect.objectContaining({
-        body: expect.objectContaining({
-          comment: { text: 'Bad Title Bad content' },
-        }),
+        body: { input: 'Bad Title Bad content' },
       }),
     )
   })
 })
 
-// Perspective mock: any text containing "TOXIC" scores above the threshold
-function mockPerspectiveByText() {
-  mockedFetch.mockImplementation((async (_url: string, opts: { body: { comment: { text: string } } }) => ({
-    attributeScores: {
-      TOXICITY: { summaryScore: { value: opts.body.comment.text.includes('TOXIC') ? 0.95 : 0.05 } },
-    },
-  })) as unknown as typeof $fetch)
+// Any text containing "TOXIC" scores above the threshold
+function mockModerationByText() {
+  mockedFetch.mockImplementation((async (_url: string, opts: { body: { input: string } }) =>
+    openAIResponse(opts.body.input.includes('TOXIC') ? 0.95 : 0.05)) as unknown as typeof $fetch)
 }
 
 describe('moderateInsights', () => {
   const config: ModerationConfig = {
     enabled: true,
-    provider: 'perspective',
-    apiKey: 'test-perspective-key',
+    provider: 'openai',
+    apiKey: 'test-openai-key',
     toxicityThreshold: 0.7,
     action: 'filter',
   }
@@ -266,7 +185,7 @@ describe('moderateInsights', () => {
 
   it('filters toxic reviews, latest negatives and highlights', async () => {
     mockedFetch.mockReset()
-    mockPerspectiveByText()
+    mockModerationByText()
 
     const result = await moderateInsights(createInsights(), config)
 
@@ -281,7 +200,7 @@ describe('moderateInsights', () => {
 
   it('flags instead of filtering when action is flag', async () => {
     mockedFetch.mockReset()
-    mockPerspectiveByText()
+    mockModerationByText()
 
     const result = await moderateInsights(createInsights(), { ...config, action: 'flag' })
 
@@ -306,14 +225,14 @@ describe('moderateInsights', () => {
 describe('moderateSummaries', () => {
   const config: ModerationConfig = {
     enabled: true,
-    provider: 'perspective',
-    apiKey: 'test-perspective-key',
+    provider: 'openai',
+    apiKey: 'test-openai-key',
     action: 'filter',
   }
 
   it('filters toxic snippets and keeps summaries without snippets', async () => {
     mockedFetch.mockReset()
-    mockPerspectiveByText()
+    mockModerationByText()
 
     const summaries: PlatformSummary[] = [
       {

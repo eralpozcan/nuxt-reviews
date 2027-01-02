@@ -10,6 +10,7 @@ import type {
   SignalShelfPlatform,
   SignalShelfProviderConfig,
 } from '../../../types'
+import { PROVIDER_TIMEOUT } from './timeout'
 
 // SignalShelf (https://signalshelf.dev) — one API key, several review platforms.
 // Docs: https://signalshelf.dev/docs/coverage · OpenAPI: https://signalshelf.dev/api/openapi.json
@@ -246,6 +247,8 @@ function clampLimit(limit: number): number {
 
 export const signalshelfProvider: ReviewProviderAdapter = {
   name: 'signalshelf',
+  // Sorting is configured per source
+  sorts: [],
 
   async fetchReviews(
     config: Record<string, unknown>,
@@ -410,6 +413,7 @@ export const signalshelfProvider: ReviewProviderAdapter = {
 
     return {
       reviews,
+      partial: failures > 0,
       nextPageToken: encodeCursors(nextCursors),
       summaries: summaries.length ? summaries : undefined,
     }
@@ -537,6 +541,7 @@ function assertConfig(apiKey: string | undefined, sources: SignalShelfProviderCo
 function createRequest({ apiKey, baseUrl, freshness }: Pick<SignalShelfProviderConfig, 'apiKey' | 'baseUrl' | 'freshness'>) {
   return <T>(path: string, query: Record<string, string | number | undefined>) =>
     $fetch<T>(path, {
+      timeout: PROVIDER_TIMEOUT,
       baseURL: baseUrl || DEFAULT_BASE_URL,
       headers: { 'x-api-key': apiKey },
       query: { ...query, freshness: freshness || '24h' },

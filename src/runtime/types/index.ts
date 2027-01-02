@@ -68,16 +68,7 @@ export interface NormalizedReview {
 // ============================================================
 
 /** Supported moderation providers */
-export type ModerationProvider = 'perspective' | 'openai'
-
-/** Perspective API attribute types */
-export type PerspectiveAttribute
-  = | 'TOXICITY'
-    | 'SEVERE_TOXICITY'
-    | 'INSULT'
-    | 'PROFANITY'
-    | 'THREAT'
-    | 'IDENTITY_ATTACK'
+export type ModerationProvider = 'openai'
 
 /** Moderation score breakdown per attribute */
 export interface ModerationScores {
@@ -85,14 +76,8 @@ export interface ModerationScores {
   toxicity: number
   /** Severe toxicity score */
   severeToxicity?: number
-  /** Insult score */
-  insult?: number
-  /** Profanity score */
-  profanity?: number
   /** Threat score */
   threat?: number
-  /** Identity-based attack score */
-  identityAttack?: number
 }
 
 /** Result of moderation analysis for a single review */
@@ -115,8 +100,6 @@ export interface ModerationConfig {
   apiKey: string
   /** Toxicity threshold (0.0 - 1.0). Reviews scoring above this are filtered. (default: 0.7) */
   toxicityThreshold?: number
-  /** Which attributes to analyze (Perspective API only) */
-  attributes?: PerspectiveAttribute[]
   /** Action to take on flagged reviews: 'filter' removes them, 'flag' keeps them with moderation data (default: 'filter') */
   action?: 'filter' | 'flag'
 }
@@ -144,7 +127,7 @@ export interface AggregateRating {
 export interface ReviewCollection {
   /** Normalized reviews */
   reviews: NormalizedReview[]
-  /** Aggregate rating computed from fetched reviews */
+  /** Aggregate rating computed from the fetched reviews, including those hidden by `minRating` */
   aggregate: AggregateRating
   /** Breakdown by provider */
   sources: Array<{
@@ -159,8 +142,8 @@ export interface ReviewCollection {
   /** Token for fetching the next page (single-provider mode only) */
   nextPageToken?: string
   /**
-   * Platform-level rating summaries for sources that do not expose per-review ratings
-   * (e.g. Tripadvisor via SignalShelf). Not included in `aggregate`.
+   * Ratings as reported by the platform over all its reviews (Google, SerpAPI,
+   * Tripadvisor via SignalShelf). Not included in `aggregate`.
    */
   summaries?: PlatformSummary[]
 }
@@ -273,7 +256,7 @@ export interface OutscraperProviderConfig {
   apiKey: string
   /** Google Maps Place ID */
   placeId: string
-  /** Number of reviews to fetch (default: 100) */
+  /** Upper bound for this provider (default: `maxReviews`) */
   limit?: number
   /** Sort order */
   sort?: 'newest' | 'most_relevant' | 'highest_rating' | 'lowest_rating'
@@ -345,10 +328,10 @@ export interface SignalShelfProviderConfig {
 }
 
 export interface BookingcomProviderConfig {
-  /** Booking.com Connectivity API username */
-  username: string
-  /** Booking.com Connectivity API password */
-  password: string
+  /** Client id of a Connectivity machine account of type "API token" */
+  clientId: string
+  /** Client secret of that machine account */
+  clientSecret: string
   /** Booking.com property (hotel) ID */
   propertyId: string
 }
@@ -379,8 +362,18 @@ export interface ModuleOptions {
   cache?: boolean
   /** Default language filter (e.g. "tr", "en") */
   defaultLanguage?: string
-  /** Maximum reviews to return per provider (default: 50) */
+  /**
+   * Languages accepted in the `language` parameter; others fall back to `defaultLanguage`.
+   * Recommended on public sites: without it, every made-up value causes a new provider call.
+   */
+  languages?: string[]
+  /** Maximum reviews per provider; also the upper bound of the `limit` query parameter (default: 50) */
   maxReviews?: number
+  /**
+   * Maximum provider fetches per minute and server instance; `false` disables it (default: 60).
+   * Cached responses don't count. Above it, routes answer 429 (aggregated mode: an entry in `errors`).
+   */
+  rateLimit?: number | false
   /** Minimum rating to include (1-5, default: none — all reviews returned) */
   minRating?: number
   /** Content moderation configuration */
@@ -403,8 +396,6 @@ export interface FetchReviewsOptions {
   sort?: string
   /** Pagination token (provider-specific) */
   pageToken?: string
-  /** Minimum rating filter (1-5). Reviews below this rating are excluded. */
-  minRating?: number
 }
 
 /** Result returned by a provider adapter */
@@ -414,6 +405,8 @@ export interface ProviderResult {
   totalAvailable?: number
   /** Token for fetching next page (if supported) */
   nextPageToken?: string
+  /** True when some sources failed: the result is returned but not cached */
+  partial?: boolean
   /** Platform-level summaries (if supported) */
   summaries?: PlatformSummary[]
 }
@@ -422,6 +415,8 @@ export interface ProviderResult {
 export interface ReviewProviderAdapter {
   /** Provider name */
   name: ReviewProvider
+  /** Accepted `sort` values, others are ignored. Leave unset to pass any value through. */
+  sorts?: string[]
   /** Fetch reviews from the provider */
   fetchReviews: (config: Record<string, unknown>, options?: FetchReviewsOptions) => Promise<ProviderResult>
 }

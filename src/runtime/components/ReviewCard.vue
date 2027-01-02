@@ -54,6 +54,7 @@ function truncateText(text: string, length: number) {
           size="sm"
         />
         <time
+          v-if="review.publishedAt"
           class="review-card__date"
           :datetime="review.publishedAt"
         >

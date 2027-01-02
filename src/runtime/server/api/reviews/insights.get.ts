@@ -1,7 +1,8 @@
 import { defineEventHandler, createError } from 'h3'
 import { useRuntimeConfig } from '#imports'
-import { fetchSignalShelfInsights } from '../../utils/providers/signalshelf'
-import { moderateInsights } from '../../utils/moderation'
+import { loadInsights } from '../../utils/load'
+import { RateLimitError } from '../../utils/rate-limit'
+import { safeErrorMessage } from '../../utils/request'
 import type { SignalShelfProviderConfig } from '../../../types'
 
 export default defineEventHandler(async () => {
@@ -16,15 +17,13 @@ export default defineEventHandler(async () => {
   }
 
   try {
-    const insights = await fetchSignalShelfInsights(signalshelf)
-
-    // Same moderation as every other route: reviews, latest negatives and highlights
-    return reviewsConfig.moderation?.enabled
-      ? await moderateInsights(insights, reviewsConfig.moderation)
-      : insights
+    return await loadInsights(signalshelf, reviewsConfig.moderation)
   }
   catch (error: unknown) {
-    console.error('[nuxt-reviews] SignalShelf insights fetch failed:', error)
+    if (error instanceof RateLimitError) {
+      throw createError({ statusCode: 429, message: error.message })
+    }
+    console.error('[nuxt-reviews] SignalShelf insights fetch failed:', safeErrorMessage(error))
     throw createError({
       statusCode: 502,
       message: 'Failed to fetch review insights from signalshelf',

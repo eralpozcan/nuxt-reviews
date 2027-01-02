@@ -4,76 +4,11 @@ import type {
   ModerationConfig,
   ModerationResult,
   ModerationScores,
-  PerspectiveAttribute,
   PlatformSummary,
   ReviewInsights,
 } from '../../types'
-
-// ============================================================
-// Google Perspective API
-// ============================================================
-
-interface PerspectiveRequest {
-  comment: { text: string }
-  languages?: string[]
-  requestedAttributes: Record<string, Record<string, never>>
-}
-
-interface PerspectiveResponse {
-  attributeScores: Record<string, {
-    summaryScore: { value: number }
-  }>
-}
-
-const DEFAULT_ATTRIBUTES: PerspectiveAttribute[] = [
-  'TOXICITY',
-  'SEVERE_TOXICITY',
-  'INSULT',
-  'PROFANITY',
-  'THREAT',
-  'IDENTITY_ATTACK',
-]
-
-async function analyzeWithPerspective(
-  text: string,
-  apiKey: string,
-  attributes: PerspectiveAttribute[] = DEFAULT_ATTRIBUTES,
-  language?: string,
-): Promise<ModerationResult> {
-  const requestedAttributes: Record<string, Record<string, never>> = {}
-  for (const attr of attributes) {
-    requestedAttributes[attr] = {}
-  }
-
-  const body: PerspectiveRequest = {
-    comment: { text },
-    requestedAttributes,
-  }
-
-  if (language) {
-    body.languages = [language]
-  }
-
-  const response = await $fetch<PerspectiveResponse>(
-    `https://commentanalyzer.googleapis.com/v1alpha1/comments:analyze`,
-    {
-      method: 'POST',
-      query: { key: apiKey },
-      body,
-    },
-  )
-
-  const scores: ModerationScores = {
-    toxicity: response.attributeScores.TOXICITY?.summaryScore.value ?? 0,
-    severeToxicity: response.attributeScores.SEVERE_TOXICITY?.summaryScore.value,
-    insult: response.attributeScores.INSULT?.summaryScore.value,
-    profanity: response.attributeScores.PROFANITY?.summaryScore.value,
-    threat: response.attributeScores.THREAT?.summaryScore.value,
-    identityAttack: response.attributeScores.IDENTITY_ATTACK?.summaryScore.value,
-  }
-
-  return { flagged: false, scores, provider: 'perspective' }
-}
+import { PROVIDER_TIMEOUT } from './providers/timeout'
+import { safeErrorMessage } from './request'
 
 // ============================================================
 // OpenAI Moderation API
@@ -102,6 +37,7 @@ async function analyzeWithOpenAI(
     'https://api.openai.com/v1/moderations',
     {
       method: 'POST',
+      timeout: PROVIDER_TIMEOUT,
       headers: { Authorization: `Bearer ${apiKey}` },
       body: { input: text },
     },
@@ -130,28 +66,18 @@ async function analyzeWithOpenAI(
 // Public API
 // ============================================================
 
-async function analyzeReview(
-  text: string,
-  config: ModerationConfig,
-  language?: string,
-): Promise<ModerationResult> {
-  if (config.provider === 'openai') {
-    return analyzeWithOpenAI(text, config.apiKey)
-  }
-  return analyzeWithPerspective(text, config.apiKey, config.attributes, language)
-}
-
 /**
  * Moderate any list of text-bearing items.
  * - action: 'filter' → removes flagged items from the list
  * - action: 'flag'   → keeps all items but attaches moderation data
  * Items without text are kept untouched.
+ * Items whose moderation call fails are kept too; `onFailure` tells the caller not to cache them.
  */
 export async function moderateItems<T extends { moderation?: ModerationResult }>(
   items: T[],
   config: ModerationConfig,
   getText: (item: T) => string,
-  getLanguage?: (item: T) => string | undefined,
+  onFailure?: () => void,
 ): Promise<T[]> {
   if (!config.enabled || !config.apiKey) {
     return items
@@ -163,6 +89,8 @@ export async function moderateItems<T extends { moderation?: ModerationResult }>
   // Analyze all items in parallel (batched to avoid rate limits)
   const BATCH_SIZE = 10
   const moderated: T[] = []
+  let failures = 0
+  let reason: unknown
 
   for (let i = 0; i < items.length; i += BATCH_SIZE) {
     const batch = items.slice(i, i + BATCH_SIZE)
@@ -170,7 +98,7 @@ export async function moderateItems<T extends { moderation?: ModerationResult }>
     const results = await Promise.allSettled(
       batch.map((item) => {
         const text = getText(item).trim()
-        return text ? analyzeReview(text, config, getLanguage?.(item)) : Promise.resolve(null)
+        return text ? analyzeWithOpenAI(text, config.apiKey) : Promise.resolve(null)
       }),
     )
 
@@ -178,6 +106,10 @@ export async function moderateItems<T extends { moderation?: ModerationResult }>
       const item = batch[j]!
 
       if (result.status === 'rejected' || result.value === null) {
+        if (result.status === 'rejected') {
+          failures++
+          reason = result.reason
+        }
         // If moderation fails (or there is no text), keep the item without moderation data
         moderated.push(item)
         continue
@@ -198,6 +130,11 @@ export async function moderateItems<T extends { moderation?: ModerationResult }>
     }
   }
 
+  if (failures > 0) {
+    console.error(`[nuxt-reviews] Moderation failed for ${failures} of ${items.length} items, returned unmoderated:`, safeErrorMessage(reason))
+    onFailure?.()
+  }
+
   return moderated
 }
 
@@ -209,12 +146,13 @@ export async function moderateItems<T extends { moderation?: ModerationResult }>
 export async function moderateReviews(
   reviews: NormalizedReview[],
   config: ModerationConfig,
+  onFailure?: () => void,
 ): Promise<NormalizedReview[]> {
   return moderateItems(
     reviews,
     config,
     review => `${review.title || ''} ${review.text}`,
-    review => review.language,
+    onFailure,
   )
 }
 
@@ -222,6 +160,7 @@ export async function moderateReviews(
 export async function moderateSummaries(
   summaries: PlatformSummary[] | undefined,
   config: ModerationConfig,
+  onFailure?: () => void,
 ): Promise<PlatformSummary[] | undefined> {
   if (!summaries || !config.enabled || !config.apiKey) {
     return summaries
@@ -229,7 +168,7 @@ export async function moderateSummaries(
 
   return Promise.all(summaries.map(async summary => (
     summary.snippets?.length
-      ? { ...summary, snippets: await moderateItems(summary.snippets, config, s => s.text) }
+      ? { ...summary, snippets: await moderateItems(summary.snippets, config, s => s.text, onFailure) }
       : summary
   )))
 }
@@ -238,15 +177,16 @@ export async function moderateSummaries(
 export async function moderateInsights(
   insights: ReviewInsights,
   config: ModerationConfig,
+  onFailure?: () => void,
 ): Promise<ReviewInsights> {
   if (!config.enabled || !config.apiKey) {
     return insights
   }
 
   const [reviews, latestNegative, highlights] = await Promise.all([
-    moderateReviews(insights.reviews, config),
-    moderateReviews(insights.latestNegative, config),
-    moderateItems(insights.highlights, config, h => h.text),
+    moderateReviews(insights.reviews, config, onFailure),
+    moderateReviews(insights.latestNegative, config, onFailure),
+    moderateItems(insights.highlights, config, h => h.text, onFailure),
   ])
 
   return { ...insights, reviews, latestNegative, highlights }

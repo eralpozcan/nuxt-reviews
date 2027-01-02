@@ -159,6 +159,7 @@ const MOCK_REVIEWS: NormalizedReview[] = [
 
 export const mockProvider: ReviewProviderAdapter = {
   name: 'mock',
+  sorts: ['newest', 'createdat.desc', 'highest_rating', 'ratingHigh', 'lowest_rating', 'ratingLow'],
 
   async fetchReviews(
     _config: Record<string, unknown>,
@@ -168,10 +169,6 @@ export const mockProvider: ReviewProviderAdapter = {
 
     if (options?.language) {
       reviews = reviews.filter(r => r.language === options.language)
-    }
-
-    if (options?.minRating) {
-      reviews = reviews.filter(r => r.rating >= options.minRating!)
     }
 
     const sort = options?.sort

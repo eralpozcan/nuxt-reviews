@@ -23,11 +23,20 @@ const nuxtReviews: NuxtModule<ModuleOptions, ModuleOptions, false> = defineNuxtM
     cacheTTL: 3600,
     cache: true,
     maxReviews: 50,
+    rateLimit: 60,
     minRating: undefined,
     apiPrefix: '/api/_reviews',
   },
   setup(options, nuxt) {
     const { resolve } = createResolver(import.meta.url)
+
+    // Checked at build time: an unknown provider would silently return unmoderated reviews
+    if (options.moderation?.enabled && options.moderation.provider !== 'openai') {
+      throw new Error(
+        `[nuxt-reviews] Unsupported moderation provider "${options.moderation.provider}". Use "openai" with an OpenAI API key. `
+        + 'Perspective API was shut down after December 31, 2026: https://perspectiveapi.com/',
+      )
+    }
 
     // Inject runtime config (server-only for API keys)
     nuxt.options.runtimeConfig.reviews = defu(
@@ -37,7 +46,10 @@ const nuxtReviews: NuxtModule<ModuleOptions, ModuleOptions, false> = defineNuxtM
         cacheTTL: options.cacheTTL,
         cache: options.cache,
         maxReviews: options.maxReviews,
+        rateLimit: options.rateLimit,
         minRating: options.minRating,
+        defaultLanguage: options.defaultLanguage,
+        languages: options.languages,
         moderation: options.moderation,
       },
     ) as typeof nuxt.options.runtimeConfig.reviews
@@ -104,7 +116,10 @@ declare module 'nuxt/schema' {
       cacheTTL: number
       cache: boolean
       maxReviews: number
+      rateLimit: number | false
       minRating?: number
+      defaultLanguage?: string
+      languages?: string[]
       moderation?: ModuleOptions['moderation']
     }
   }

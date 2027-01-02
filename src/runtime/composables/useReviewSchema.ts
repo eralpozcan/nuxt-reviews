@@ -58,7 +58,7 @@ export function useReviewSchema(
         '@type': 'Person',
         'name': r.author.name,
       },
-      'datePublished': r.publishedAt.split('T')[0],
+      ...(r.publishedAt ? { datePublished: r.publishedAt.split('T')[0] } : {}),
       'reviewBody': r.text,
     }))
 

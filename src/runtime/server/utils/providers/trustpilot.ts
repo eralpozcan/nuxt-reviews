@@ -6,6 +6,7 @@ import type {
   NormalizedReview,
   TrustpilotProviderConfig,
 } from '../../../types'
+import { PROVIDER_TIMEOUT } from './timeout'
 
 interface TrustpilotConsumer {
   displayName: string
@@ -61,6 +62,7 @@ function normalizeTrustpilotReview(review: TrustpilotReview): NormalizedReview {
 
 export const trustpilotProvider: ReviewProviderAdapter = {
   name: 'trustpilot',
+  sorts: ['createdat.desc', 'createdat.asc', 'stars.desc', 'stars.asc'],
 
   async fetchReviews(
     config: Record<string, unknown>,
@@ -77,12 +79,14 @@ export const trustpilotProvider: ReviewProviderAdapter = {
     let page = 1
     let hasMore = true
 
-    while (hasMore && allReviews.length < limit) {
-      const perPage = Math.min(20, limit - allReviews.length)
+    // Must stay constant: `page` is an offset in units of `perPage`
+    const perPage = Math.min(20, limit)
 
+    while (hasMore && allReviews.length < limit) {
       const response = await $fetch<TrustpilotResponse>(
         `https://api.trustpilot.com/v1/business-units/${businessUnitId}/reviews`,
         {
+          timeout: PROVIDER_TIMEOUT,
           headers: {
             apikey: apiKey,
           },
@@ -104,7 +108,7 @@ export const trustpilotProvider: ReviewProviderAdapter = {
     }
 
     return {
-      reviews: allReviews,
+      reviews: allReviews.slice(0, limit),
     }
   },
 }

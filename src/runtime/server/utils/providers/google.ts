@@ -6,6 +6,7 @@ import type {
   NormalizedReview,
   GoogleProviderConfig,
 } from '../../../types'
+import { PROVIDER_TIMEOUT } from './timeout'
 
 interface GoogleReviewAuthor {
   displayName: string
@@ -48,6 +49,7 @@ function normalizeGoogleReview(review: GoogleReview): NormalizedReview {
 
 export const googleProvider: ReviewProviderAdapter = {
   name: 'google',
+  sorts: [],
 
   async fetchReviews(
     config: Record<string, unknown>,
@@ -64,6 +66,7 @@ export const googleProvider: ReviewProviderAdapter = {
     const response = await $fetch<GooglePlaceResponse>(
       `https://places.googleapis.com/v1/places/${placeId}`,
       {
+        timeout: PROVIDER_TIMEOUT,
         headers: {
           'X-Goog-Api-Key': apiKey,
           'X-Goog-FieldMask': fieldMask,
@@ -79,6 +82,10 @@ export const googleProvider: ReviewProviderAdapter = {
     return {
       reviews,
       totalAvailable: response.userRatingCount,
+      // Google returns at most 5 reviews; this is the rating over all of them
+      summaries: response.rating
+        ? [{ provider: 'google', platform: 'google-maps', rating: response.rating, reviewCount: response.userRatingCount }]
+        : undefined,
     }
   },
 }

@@ -85,6 +85,21 @@ describe('trustpilot provider', () => {
     expect(second.businessResponse).toBeUndefined()
   })
 
+  it('keeps perPage constant so the last page does not repeat reviews', async () => {
+    mockedFetch.mockReset()
+    mockedFetch.mockImplementation((async (_url: string, { query }: { query: { page: number, perPage: number } }) => ({
+      reviews: Array.from({ length: query.perPage }, (_, i) => ({
+        id: String((query.page - 1) * query.perPage + i), stars: 5, consumer: { displayName: 'A' },
+      })),
+      links: [{ rel: 'next-page', href: '' }],
+    })) as unknown as typeof $fetch)
+
+    const { reviews } = await provider.fetchReviews({ apiKey: 'k', businessUnitId: 'b' }, { limit: 50 })
+
+    expect(new Set(reviews.map(r => r.id)).size).toBe(50)
+    mockedFetch.mockReset()
+  })
+
   it('handles pagination with next-page link', async () => {
     mockedFetch
       .mockResolvedValueOnce({
