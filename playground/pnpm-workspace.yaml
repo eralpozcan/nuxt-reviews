@@ -6,6 +6,11 @@ ignoredBuiltDependencies:
   - vue-demi
 
 onlyBuiltDependencies:
-  - better-sqlite3
   - sharp
 
+# Security fixes for transitive, build-time dependencies of Nitro (@vercel/nft).
+# Remove once `pnpm audit --prod` stays clean without them.
+overrides:
+  tar@<8.2.1: ^8.2.1
+  glob@<15.0.14: ^15.0.14
+  minimatch@<11.0.8: ^11.0.8

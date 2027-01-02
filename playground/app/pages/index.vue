@@ -15,7 +15,11 @@ useSeoMeta({
   ogDescription: 'Fetch and aggregate reviews from Google Places, Trustpilot, Booking.com and more with a single Nuxt module. Typed, cached, moderated, with Schema.org JSON-LD.'
 })
 
-defineOgImageComponent('Docs.satori', { headline: 'Nuxt Module' })
+defineOgImageComponent('Docs.satori', {
+  headline: 'Nuxt Module',
+  title: 'nuxt-reviews',
+  description: 'Fetch and aggregate reviews from Google Places, Trustpilot, Booking.com and more with a single Nuxt module.'
+})
 
 useHead({
   script: [

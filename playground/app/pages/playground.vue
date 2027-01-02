@@ -477,7 +477,11 @@ useSeoMeta({
   description: 'Try nuxt-reviews live: fetch reviews from the built-in mock provider with no API key, or test Google Places, Trustpilot and SignalShelf with your own keys.',
   ogDescription: 'Try nuxt-reviews live: fetch reviews from the built-in mock provider with no API key, or test Google Places, Trustpilot and SignalShelf with your own keys.'
 })
-defineOgImageComponent('Docs.satori', { headline: 'Playground' })
+defineOgImageComponent('Docs.satori', {
+  headline: 'Playground',
+  title: 'Try nuxt-reviews live',
+  description: 'Use the built-in mock provider with no API key, or test real providers with your own keys.'
+})
 
 const providers = [
   { id: 'mock' as const, label: 'Mock (no API key)' },

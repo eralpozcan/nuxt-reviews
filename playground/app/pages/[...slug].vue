@@ -42,7 +42,9 @@ useHead({
 const headline = computed(() => findPageHeadline(navigation?.value, page.value?.path))
 
 defineOgImageComponent('Docs.satori', {
-  headline: headline.value
+  headline: headline.value,
+  title: page.value?.title,
+  description: page.value?.description
 })
 
 useHead({

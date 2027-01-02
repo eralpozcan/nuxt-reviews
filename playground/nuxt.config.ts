@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto'
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   modules: [
@@ -38,6 +40,12 @@ export default defineNuxtConfig({
     experimental: {
       sqliteConnector: 'native'
     }
+  },
+
+  runtimeConfig: {
+    // nuxt-og-image signs its image URLs with this, so that nobody else can render images on the server.
+    // A new secret per build is fine: server and pages are deployed together. Override with NUXT_APP_SECRET.
+    appSecret: randomBytes(32).toString('hex')
   },
 
   experimental: {
