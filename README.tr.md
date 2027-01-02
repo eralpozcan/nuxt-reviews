@@ -40,7 +40,7 @@
 - 🎭  **Mock sağlayıcı** — Geliştirme için çok dilli sahte yorumlar (API anahtarı gerekmez)
 - 🔄  **Normalize veri** — Tüm yorumlar Schema.org tabanlı tek bir arayüze dönüştürülür
 - 📊  **Toplu puanlar** — Otomatik ortalama, toplam ve yıldız dağılımı
-- 🛡️  **İçerik moderasyonu** — Google Perspective API veya OpenAI ile toksisite filtreleme
+- 🛡️  **İçerik moderasyonu** — OpenAI ile toksisite filtreleme
 - ⚡  **Sunucu taraflı önbellek** — Yerleşik Nitro cached handler'lar
 - 🧩  **Otomatik import** — `useReviews()` ve `useReviewSchema()` composable'ları kutudan çıktığı gibi çalışır
 - 🎨  **Bileşen seti** — `<ReviewStars>`, `<ReviewCard>`, `<ReviewList>`, `<ReviewSummary>` kullanıma hazır
@@ -115,20 +115,22 @@ export default defineNuxtConfig({
       },
       // Booking.com (beta) — requires Connectivity Partner credentials
       bookingcom: {
-        username: process.env.BOOKINGCOM_USERNAME,
-        password: process.env.BOOKINGCOM_PASSWORD,
+        clientId: process.env.BOOKINGCOM_CLIENT_ID,
+        clientSecret: process.env.BOOKINGCOM_CLIENT_SECRET,
         propertyId: '1234567890',
       },
     },
     cache: true,        // default: true
     cacheTTL: 3600,     // default: 1 hour
     maxReviews: 50,     // default: 50
+    // languages: ['en', 'tr'], // optional: restrict ?language to these (default: any)
+    rateLimit: 60,      // provider fetches per minute, false to disable
 
     // Content moderation (optional)
     moderation: {
       enabled: true,
-      provider: 'perspective',    // 'perspective' or 'openai'
-      apiKey: process.env.PERSPECTIVE_API_KEY,
+      provider: 'openai',
+      apiKey: process.env.OPENAI_API_KEY,
       toxicityThreshold: 0.7,    // 0.0 - 1.0 (default: 0.7)
       action: 'filter',          // 'filter' or 'flag'
     },
@@ -234,7 +236,7 @@ Query params:
 
 ## İçerik Moderasyonu
 
-Sunucu taraflı toksisite filtreleme (Google Perspective API veya OpenAI Moderation) her yorum frontend'inize ulaşmadan önce çalışır. Toplu puanlar nihai, filtrelenmiş listeden hesaplanır.
+Sunucu taraflı toksisite filtreleme (OpenAI Moderation) her yorum frontend'inize ulaşmadan önce çalışır. Toplu puanlar nihai, filtrelenmiş listeden hesaplanır.
 
 ### Yapılandırma
 
@@ -243,17 +245,9 @@ Sunucu taraflı toksisite filtreleme (Google Perspective API veya OpenAI Moderat
 reviews: {
   moderation: {
     enabled: true,
-    provider: 'perspective',       // or 'openai'
-    apiKey: process.env.PERSPECTIVE_API_KEY,
+    provider: 'openai',
+    apiKey: process.env.OPENAI_API_KEY,
     toxicityThreshold: 0.7,        // 0.0 - 1.0 (default: 0.7)
-    attributes: [                  // Perspective API only (all enabled by default)
-      'TOXICITY',
-      'SEVERE_TOXICITY',
-      'INSULT',
-      'PROFANITY',
-      'THREAT',
-      'IDENTITY_ATTACK',
-    ],
     action: 'filter',              // 'filter' or 'flag' (default: 'filter')
   },
 }
@@ -264,7 +258,9 @@ reviews: {
 | `filter` | Toksik yorumlar yanıttan **çıkarılır** (herkese açık siteler) |
 | `flag` | Tüm yorumlar döner; toksik olanlara `moderation` alanı eklenir (yönetim panelleri) |
 
-`toxicityThreshold` için `0.7` önerilir; `0.5` agresiftir, `0.9` yalnızca aşırı durumları yakalar. Anahtarı `NUXT_REVIEWS_MODERATION_API_KEY` ile verin. Tam rehber, işaretlenmiş yorum örnekleri ve Perspective API kurulumu: [İçerik Moderasyonu dokümanı](https://nuxt-reviews.netlify.app/guide/moderation).
+`toxicityThreshold` için `0.7` önerilir; `0.5` agresiftir, `0.9` yalnızca aşırı durumları yakalar. Anahtarı `NUXT_REVIEWS_MODERATION_API_KEY` ile verin. Tam rehber ve işaretlenmiş yorum örnekleri: [İçerik Moderasyonu dokümanı](https://nuxt-reviews.netlify.app/guide/moderation).
+
+Perspective API desteği kaldırıldı: Google servisi 31 Aralık 2026 sonrasında [kapattı](https://perspectiveapi.com/).
 
 ## Bileşen Seti
 
@@ -330,8 +326,8 @@ API anahtarları runtime config ile enjekte edilir ve `NUXT_` önekiyle geçersi
 ```env
 NUXT_REVIEWS_PROVIDERS_GOOGLE_API_KEY=...
 NUXT_REVIEWS_PROVIDERS_TRUSTPILOT_API_KEY=...
-NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_USERNAME=...
-NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_PASSWORD=...
+NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_CLIENT_ID=...
+NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_CLIENT_SECRET=...
 ```
 
 ## Katkıda Bulunma

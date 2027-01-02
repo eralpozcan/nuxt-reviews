@@ -4,7 +4,7 @@ const faqs = [
   { q: 'Can I try it without an API key?', a: 'Yes. The built-in mock provider returns 12 multilingual hotel reviews with no configuration, and the docs examples run on it live.' },
   { q: 'Does it support Schema.org structured data?', a: 'Yes. The useReviewSchema() composable injects Review and AggregateRating JSON-LD for Google rich results.' },
   { q: 'How do I install it?', a: 'Run `npx nuxi module add nuxt-reviews`, then configure the providers you need under the reviews key in nuxt.config.ts.' },
-  { q: 'Does it filter toxic reviews?', a: 'Yes. Optional content moderation uses the Perspective API or OpenAI and can filter or flag flagged reviews.' }
+  { q: 'Does it filter toxic reviews?', a: 'Yes. Optional content moderation uses OpenAI and can filter or flag flagged reviews.' }
 ]
 
 useSeoMeta({
@@ -100,7 +100,7 @@ useHead({
         />
         <UPageCard
           title="Content Moderation"
-          description="Built-in moderation via Perspective API or OpenAI to filter toxic reviews automatically."
+          description="Built-in moderation via OpenAI to filter toxic reviews automatically."
           icon="i-lucide-shield-check"
         />
         <UPageCard

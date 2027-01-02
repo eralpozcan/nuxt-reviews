@@ -29,7 +29,7 @@
 | `serpapi`   | `apiKey`, `placeId`                            | API key     | Google reviews via SerpAPI    |
 | `outscraper`| `apiKey`, `placeId`                            | API key     | Google reviews via Outscraper |
 | `signalshelf`| `apiKey`, `sources` (≥1 of `googleMaps`, `trustpilot`, `googlePlay`, `appStore`, `tripadvisor`) | API key (`x-api-key`) | Multi-platform via SignalShelf; reviews carry `platform`; `tripadvisor` → `summaries` only |
-| `bookingcom`| `username`, `password`, `propertyId`           | Basic Auth  | Connectivity Partner API, BETA — only `https://supply-xml.booking.com/` URLs are followed for pagination |
+| `bookingcom`| `clientId`, `clientSecret`, `propertyId`       | JWT (token exchange) | Connectivity Partner API, BETA — Booking.com forbids showing these reviews on public pages |
 | `mock`      | none                                           | none        | 12 fake reviews, 8 languages, for dev/test |
 
 ## Public composables
@@ -92,15 +92,17 @@ export default defineNuxtConfig({
         serpapi:    { apiKey: process.env.SERPAPI_API_KEY!,    placeId: 'ChIJ...' },
         outscraper: { apiKey: process.env.OUTSCRAPER_API_KEY!, placeId: 'ChIJ...' },
         signalshelf: { apiKey: process.env.SIGNALSHELF_API_KEY!, sources: { googleMaps: { placeId: 'ChIJ...' }, trustpilot: { domain: 'www.example.com' } } },
-        bookingcom: { username: process.env.BOOKINGCOM_USERNAME!, password: process.env.BOOKINGCOM_PASSWORD!, propertyId: '1234567890' },
+        bookingcom: { clientId: process.env.BOOKINGCOM_CLIENT_ID!, clientSecret: process.env.BOOKINGCOM_CLIENT_SECRET!, propertyId: '1234567890' },
       },
       maxReviews: 50,         // default 50
       minRating: undefined,   // global floor
       cache: true,            // default true
       cacheTTL: 3600,         // default 1h, seconds
+      // languages: ['en', 'tr'], // optional: restrict ?language to these, default any
+      rateLimit: 60,          // provider fetches per minute (cache misses), false to disable
       moderation: {
         enabled: false,
-        provider: 'perspective',  // or 'openai'
+        provider: 'openai',
         apiKey: '...',
         toxicityThreshold: 0.7,   // 0-1
         action: 'filter',         // or 'flag'
@@ -128,7 +130,7 @@ src/
     server/api/reviews/                  # injected Nitro routes
     server/utils/providers/              # one adapter per provider
     server/utils/aggregate.ts            # buildCollection, computeAverage
-    server/utils/moderation.ts           # Perspective / OpenAI
+    server/utils/moderation.ts           # OpenAI moderation
     composables/                         # useReviews, useReviewSchema
     components/                          # ReviewStars / Card / List / Summary
     types/index.ts                       # public types

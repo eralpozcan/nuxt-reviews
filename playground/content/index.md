@@ -52,7 +52,7 @@ links:
   ::u-page-card
   ---
   title: Content Moderation
-  description: Built-in moderation via Perspective API or OpenAI to filter toxic reviews automatically.
+  description: Built-in moderation via OpenAI to filter toxic reviews automatically.
   icon: i-lucide-shield-check
   ---
   ::

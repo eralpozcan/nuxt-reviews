@@ -40,7 +40,7 @@
 - 🎭  **Fournisseur mock** — Faux avis multilingues pour le développement (aucune clé d'API requise)
 - 🔄  **Données normalisées** — Tous les avis sont mappés vers une interface unique basée sur Schema.org
 - 📊  **Notes agrégées** — Moyenne, total et répartition des étoiles automatiques
-- 🛡️  **Modération de contenu** — Filtrage de la toxicité via Google Perspective API ou OpenAI
+- 🛡️  **Modération de contenu** — Filtrage de la toxicité via OpenAI
 - ⚡  **Cache côté serveur** — Cached handlers Nitro intégrés
 - 🧩  **Auto-importé** — Les composables `useReviews()` et `useReviewSchema()` fonctionnent immédiatement
 - 🎨  **Kit de composants** — `<ReviewStars>`, `<ReviewCard>`, `<ReviewList>`, `<ReviewSummary>` prêts à l'emploi
@@ -115,20 +115,22 @@ export default defineNuxtConfig({
       },
       // Booking.com (beta) — requires Connectivity Partner credentials
       bookingcom: {
-        username: process.env.BOOKINGCOM_USERNAME,
-        password: process.env.BOOKINGCOM_PASSWORD,
+        clientId: process.env.BOOKINGCOM_CLIENT_ID,
+        clientSecret: process.env.BOOKINGCOM_CLIENT_SECRET,
         propertyId: '1234567890',
       },
     },
     cache: true,        // default: true
     cacheTTL: 3600,     // default: 1 hour
     maxReviews: 50,     // default: 50
+    // languages: ['en', 'tr'], // optional: restrict ?language to these (default: any)
+    rateLimit: 60,      // provider fetches per minute, false to disable
 
     // Content moderation (optional)
     moderation: {
       enabled: true,
-      provider: 'perspective',    // 'perspective' or 'openai'
-      apiKey: process.env.PERSPECTIVE_API_KEY,
+      provider: 'openai',
+      apiKey: process.env.OPENAI_API_KEY,
       toxicityThreshold: 0.7,    // 0.0 - 1.0 (default: 0.7)
       action: 'filter',          // 'filter' or 'flag'
     },
@@ -234,7 +236,7 @@ Query params:
 
 ## Modération de contenu
 
-Le filtrage de toxicité côté serveur (Google Perspective API ou OpenAI Moderation) s'applique à chaque avis avant qu'il n'atteigne votre frontend. Les notes agrégées sont calculées sur la liste finale filtrée.
+Le filtrage de toxicité côté serveur (OpenAI Moderation) s'applique à chaque avis avant qu'il n'atteigne votre frontend. Les notes agrégées sont calculées sur la liste finale filtrée.
 
 ### Configuration
 
@@ -243,17 +245,9 @@ Le filtrage de toxicité côté serveur (Google Perspective API ou OpenAI Modera
 reviews: {
   moderation: {
     enabled: true,
-    provider: 'perspective',       // or 'openai'
-    apiKey: process.env.PERSPECTIVE_API_KEY,
+    provider: 'openai',
+    apiKey: process.env.OPENAI_API_KEY,
     toxicityThreshold: 0.7,        // 0.0 - 1.0 (default: 0.7)
-    attributes: [                  // Perspective API only (all enabled by default)
-      'TOXICITY',
-      'SEVERE_TOXICITY',
-      'INSULT',
-      'PROFANITY',
-      'THREAT',
-      'IDENTITY_ATTACK',
-    ],
     action: 'filter',              // 'filter' or 'flag' (default: 'filter')
   },
 }
@@ -264,7 +258,9 @@ reviews: {
 | `filter` | Les avis toxiques sont **retirés** de la réponse (sites publics) |
 | `flag` | Tous les avis sont renvoyés ; les toxiques reçoivent un champ `moderation` (tableaux de bord admin) |
 
-`0.7` est recommandé pour `toxicityThreshold` ; `0.5` est agressif, `0.9` n'attrape que les cas extrêmes. Définissez la clé via `NUXT_REVIEWS_MODERATION_API_KEY`. Guide complet, exemples d'avis signalés et configuration de Perspective API : [documentation de modération](https://nuxt-reviews.netlify.app/guide/moderation).
+`0.7` est recommandé pour `toxicityThreshold` ; `0.5` est agressif, `0.9` n'attrape que les cas extrêmes. Définissez la clé via `NUXT_REVIEWS_MODERATION_API_KEY`. Guide complet et exemples d'avis signalés : [documentation de modération](https://nuxt-reviews.netlify.app/guide/moderation).
+
+La prise en charge de Perspective API a été retirée : Google a [arrêté le service](https://perspectiveapi.com/) après le 31 décembre 2026.
 
 ## Kit de composants
 
@@ -330,8 +326,8 @@ Les clés d'API sont injectées via la runtime config et peuvent être surcharg�
 ```env
 NUXT_REVIEWS_PROVIDERS_GOOGLE_API_KEY=...
 NUXT_REVIEWS_PROVIDERS_TRUSTPILOT_API_KEY=...
-NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_USERNAME=...
-NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_PASSWORD=...
+NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_CLIENT_ID=...
+NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_CLIENT_SECRET=...
 ```
 
 ## Contribuer

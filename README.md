@@ -40,7 +40,7 @@
 - 🎭  **Mock provider** — Fake multilingual reviews for development (no API keys needed)
 - 🔄  **Normalized data** — All reviews mapped to a single Schema.org-based interface
 - 📊  **Aggregate ratings** — Automatic average, total, and star distribution
-- 🛡️  **Content moderation** — Toxicity filtering via Google Perspective API or OpenAI
+- 🛡️  **Content moderation** — Toxicity filtering via OpenAI
 - ⚡  **Server-side caching** — Built-in Nitro cached handlers
 - 🧩  **Auto-imported** — `useReviews()` and `useReviewSchema()` composables work out of the box
 - 🎨  **Component kit** — `<ReviewStars>`, `<ReviewCard>`, `<ReviewList>`, `<ReviewSummary>` ready to use
@@ -115,20 +115,22 @@ export default defineNuxtConfig({
       },
       // Booking.com (beta) — requires Connectivity Partner credentials
       bookingcom: {
-        username: process.env.BOOKINGCOM_USERNAME,
-        password: process.env.BOOKINGCOM_PASSWORD,
+        clientId: process.env.BOOKINGCOM_CLIENT_ID,
+        clientSecret: process.env.BOOKINGCOM_CLIENT_SECRET,
         propertyId: '1234567890',
       },
     },
     cache: true,        // default: true
     cacheTTL: 3600,     // default: 1 hour
     maxReviews: 50,     // default: 50
+    // languages: ['en', 'tr'], // optional: restrict ?language to these (default: any)
+    rateLimit: 60,      // provider fetches per minute, false to disable
 
     // Content moderation (optional)
     moderation: {
       enabled: true,
-      provider: 'perspective',    // 'perspective' or 'openai'
-      apiKey: process.env.PERSPECTIVE_API_KEY,
+      provider: 'openai',
+      apiKey: process.env.OPENAI_API_KEY,
       toxicityThreshold: 0.7,    // 0.0 - 1.0 (default: 0.7)
       action: 'filter',          // 'filter' or 'flag'
     },
@@ -234,7 +236,7 @@ Query params:
 
 ## Content Moderation
 
-Server-side toxicity filtering (Google Perspective API or OpenAI Moderation) runs on every review before it reaches your frontend. Aggregate ratings are computed from the final, filtered list.
+Server-side toxicity filtering (OpenAI Moderation) runs on every review before it reaches your frontend. Aggregate ratings are computed from the final, filtered list.
 
 ### Configuration
 
@@ -243,17 +245,9 @@ Server-side toxicity filtering (Google Perspective API or OpenAI Moderation) run
 reviews: {
   moderation: {
     enabled: true,
-    provider: 'perspective',       // or 'openai'
-    apiKey: process.env.PERSPECTIVE_API_KEY,
+    provider: 'openai',
+    apiKey: process.env.OPENAI_API_KEY,
     toxicityThreshold: 0.7,        // 0.0 - 1.0 (default: 0.7)
-    attributes: [                  // Perspective API only (all enabled by default)
-      'TOXICITY',
-      'SEVERE_TOXICITY',
-      'INSULT',
-      'PROFANITY',
-      'THREAT',
-      'IDENTITY_ATTACK',
-    ],
     action: 'filter',              // 'filter' or 'flag' (default: 'filter')
   },
 }
@@ -264,7 +258,9 @@ reviews: {
 | `filter` | Toxic reviews are **removed** from the response (public sites) |
 | `flag` | All reviews are returned; toxic ones get a `moderation` field (admin dashboards) |
 
-A `toxicityThreshold` of `0.7` is recommended; `0.5` is aggressive, `0.9` only catches extreme cases. Set the key via `NUXT_REVIEWS_MODERATION_API_KEY`. Full guide, flagged-review examples and Perspective API setup: [Content Moderation docs](https://nuxt-reviews.netlify.app/guide/moderation).
+A `toxicityThreshold` of `0.7` is recommended; `0.5` is aggressive, `0.9` only catches extreme cases. Set the key via `NUXT_REVIEWS_MODERATION_API_KEY`. Full guide and flagged-review examples: [Content Moderation docs](https://nuxt-reviews.netlify.app/guide/moderation).
+
+Perspective API support was removed: Google [shut the service down](https://perspectiveapi.com/) after December 31, 2026.
 
 ## Component Kit
 
@@ -330,8 +326,8 @@ API keys are injected via runtime config and support `NUXT_` prefix override:
 ```env
 NUXT_REVIEWS_PROVIDERS_GOOGLE_API_KEY=...
 NUXT_REVIEWS_PROVIDERS_TRUSTPILOT_API_KEY=...
-NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_USERNAME=...
-NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_PASSWORD=...
+NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_CLIENT_ID=...
+NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_CLIENT_SECRET=...
 ```
 
 ## Contribution

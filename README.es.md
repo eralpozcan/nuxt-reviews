@@ -40,7 +40,7 @@
 - 🎭  **Proveedor mock** — Reseñas falsas multilingües para desarrollo (sin claves de API)
 - 🔄  **Datos normalizados** — Todas las reseñas se mapean a una única interfaz basada en Schema.org
 - 📊  **Valoraciones agregadas** — Media, total y distribución de estrellas automáticos
-- 🛡️  **Moderación de contenido** — Filtrado de toxicidad con Google Perspective API u OpenAI
+- 🛡️  **Moderación de contenido** — Filtrado de toxicidad con OpenAI
 - ⚡  **Caché del servidor** — Cached handlers de Nitro integrados
 - 🧩  **Auto-importado** — Los composables `useReviews()` y `useReviewSchema()` funcionan de inmediato
 - 🎨  **Kit de componentes** — `<ReviewStars>`, `<ReviewCard>`, `<ReviewList>`, `<ReviewSummary>` listos para usar
@@ -115,20 +115,22 @@ export default defineNuxtConfig({
       },
       // Booking.com (beta) — requires Connectivity Partner credentials
       bookingcom: {
-        username: process.env.BOOKINGCOM_USERNAME,
-        password: process.env.BOOKINGCOM_PASSWORD,
+        clientId: process.env.BOOKINGCOM_CLIENT_ID,
+        clientSecret: process.env.BOOKINGCOM_CLIENT_SECRET,
         propertyId: '1234567890',
       },
     },
     cache: true,        // default: true
     cacheTTL: 3600,     // default: 1 hour
     maxReviews: 50,     // default: 50
+    // languages: ['en', 'tr'], // optional: restrict ?language to these (default: any)
+    rateLimit: 60,      // provider fetches per minute, false to disable
 
     // Content moderation (optional)
     moderation: {
       enabled: true,
-      provider: 'perspective',    // 'perspective' or 'openai'
-      apiKey: process.env.PERSPECTIVE_API_KEY,
+      provider: 'openai',
+      apiKey: process.env.OPENAI_API_KEY,
       toxicityThreshold: 0.7,    // 0.0 - 1.0 (default: 0.7)
       action: 'filter',          // 'filter' or 'flag'
     },
@@ -234,7 +236,7 @@ Query params:
 
 ## Moderación de contenido
 
-El filtrado de toxicidad en el servidor (Google Perspective API u OpenAI Moderation) se ejecuta en cada reseña antes de llegar a tu frontend. Las valoraciones agregadas se calculan sobre la lista final filtrada.
+El filtrado de toxicidad en el servidor (OpenAI Moderation) se ejecuta en cada reseña antes de llegar a tu frontend. Las valoraciones agregadas se calculan sobre la lista final filtrada.
 
 ### Configuración
 
@@ -243,17 +245,9 @@ El filtrado de toxicidad en el servidor (Google Perspective API u OpenAI Moderat
 reviews: {
   moderation: {
     enabled: true,
-    provider: 'perspective',       // or 'openai'
-    apiKey: process.env.PERSPECTIVE_API_KEY,
+    provider: 'openai',
+    apiKey: process.env.OPENAI_API_KEY,
     toxicityThreshold: 0.7,        // 0.0 - 1.0 (default: 0.7)
-    attributes: [                  // Perspective API only (all enabled by default)
-      'TOXICITY',
-      'SEVERE_TOXICITY',
-      'INSULT',
-      'PROFANITY',
-      'THREAT',
-      'IDENTITY_ATTACK',
-    ],
     action: 'filter',              // 'filter' or 'flag' (default: 'filter')
   },
 }
@@ -264,7 +258,9 @@ reviews: {
 | `filter` | Las reseñas tóxicas se **eliminan** de la respuesta (sitios públicos) |
 | `flag` | Se devuelven todas las reseñas; las tóxicas incluyen un campo `moderation` (paneles de administración) |
 
-Se recomienda `0.7` para `toxicityThreshold`; `0.5` es agresivo y `0.9` solo detecta casos extremos. Define la clave con `NUXT_REVIEWS_MODERATION_API_KEY`. Guía completa, ejemplos de reseñas marcadas y configuración de Perspective API: [documentación de moderación](https://nuxt-reviews.netlify.app/guide/moderation).
+Se recomienda `0.7` para `toxicityThreshold`; `0.5` es agresivo y `0.9` solo detecta casos extremos. Define la clave con `NUXT_REVIEWS_MODERATION_API_KEY`. Guía completa y ejemplos de reseñas marcadas: [documentación de moderación](https://nuxt-reviews.netlify.app/guide/moderation).
+
+Se eliminó la compatibilidad con Perspective API: Google [cerró el servicio](https://perspectiveapi.com/) después del 31 de diciembre de 2026.
 
 ## Kit de componentes
 
@@ -330,8 +326,8 @@ Las claves de API se inyectan mediante la runtime config y se pueden sobrescribi
 ```env
 NUXT_REVIEWS_PROVIDERS_GOOGLE_API_KEY=...
 NUXT_REVIEWS_PROVIDERS_TRUSTPILOT_API_KEY=...
-NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_USERNAME=...
-NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_PASSWORD=...
+NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_CLIENT_ID=...
+NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_CLIENT_SECRET=...
 ```
 
 ## Contribución

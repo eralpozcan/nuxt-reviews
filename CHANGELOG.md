@@ -2,6 +2,52 @@
 
 All notable changes to this project will be documented in this file.
 
+## v0.2.0
+
+[compare changes](https://github.com/eralpozcan/nuxt-reviews/compare/v0.1.6...v0.2.0)
+
+### ⚠️ Breaking Changes
+
+- **moderation:** Remove the `perspective` provider and the `attributes` option. Google has shut down Perspective API: per the [official notice](https://perspectiveapi.com/), "The service will remain active until December 31, 2026", with no direct migration support. Switch to `provider: 'openai'`; the build stops with an error while `perspective` is configured
+- **providers:** Booking.com: replace `username` / `password` with `clientId` / `clientSecret`. Booking.com [sunset credential-based accounts](https://developers.booking.com/connectivity/docs/token-based-authentication) on December 31, 2025; create a machine account of type "API token"
+- **module:** Cap `?limit` at `maxReviews`
+- **module:** Include reviews hidden by `minRating` in `aggregate` and `sources`, so the average is no longer inflated
+
+### 🚀 Enhancements
+
+- **module:** Serve the last complete result for up to 24 hours when a provider or moderation is down or the rate limit is reached
+- **module:** Add `rateLimit` (default: 60 provider fetches per minute and server instance, cached responses don't count). Above it, the API answers 429
+- **module:** Add the optional `languages` list to restrict the `language` parameter
+- **providers:** Time out provider and moderation requests after 15 seconds
+- **providers:** Expose the overall Google rating in `summaries` (Google, SerpAPI)
+
+### 🩹 Fixes
+
+- **module:** Make `cache` and `cacheTTL` work, they had no effect before
+- **module:** Apply `defaultLanguage`
+- **module:** Mask API keys in logged errors
+- **module:** Ignore `sort` values a provider doesn't support
+- **moderation:** Log failed moderation calls
+- **composable:** Omit `datePublished` from the JSON-LD of undated reviews
+- **providers:** SerpAPI: use absolute dates, stop skipping reviews between pages (a page may slightly exceed `limit`), handle places without reviews, apply the `sort` parameter
+- **providers:** Outscraper: request synchronous results, return ISO dates, respect the provider's `limit` option, apply the `sort` parameter, no longer report the fetched count as `totalAvailable`
+- **providers:** Trustpilot: stop returning duplicates when `limit` is not a multiple of 20
+- **providers:** Booking.com: use token authentication and the documented response format (reviews, pagination, replies, missing content), stop at the first empty page
+- **providers:** Booking.com: remove the guest's `reservation_id` from `raw`, which is sent to the browser
+
+### 📖 Documentation
+
+- Document rate limiting, provider outages and multi-instance setups
+- Warn that Booking.com forbids showing its reviews on public pages
+
+### ✅ Tests
+
+- Add `pnpm test:live` to check the providers against their real APIs
+
+### ❤️ Contributors
+
+- Eralp Özcan <eralpozcans@gmail.com>
+
 ## v0.1.6
 
 [compare changes](https://github.com/eralpozcan/nuxt-reviews/compare/v0.1.5...v0.1.6)

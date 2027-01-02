@@ -40,7 +40,7 @@
 - 🎭  **Mock-Provider** — Mehrsprachige Testbewertungen für die Entwicklung (kein API-Key nötig)
 - 🔄  **Normalisierte Daten** — Alle Bewertungen werden auf ein einheitliches, Schema.org-basiertes Interface abgebildet
 - 📊  **Gesamtbewertungen** — Automatischer Durchschnitt, Summe und Sterneverteilung
-- 🛡️  **Inhaltsmoderation** — Toxizitätsfilter über Google Perspective API oder OpenAI
+- 🛡️  **Inhaltsmoderation** — Toxizitätsfilter über OpenAI
 - ⚡  **Server-seitiges Caching** — Integrierte Nitro-Cached-Handler
 - 🧩  **Auto-Import** — `useReviews()` und `useReviewSchema()` funktionieren sofort
 - 🎨  **Komponenten-Kit** — `<ReviewStars>`, `<ReviewCard>`, `<ReviewList>`, `<ReviewSummary>` sofort einsetzbar
@@ -115,20 +115,22 @@ export default defineNuxtConfig({
       },
       // Booking.com (beta) — requires Connectivity Partner credentials
       bookingcom: {
-        username: process.env.BOOKINGCOM_USERNAME,
-        password: process.env.BOOKINGCOM_PASSWORD,
+        clientId: process.env.BOOKINGCOM_CLIENT_ID,
+        clientSecret: process.env.BOOKINGCOM_CLIENT_SECRET,
         propertyId: '1234567890',
       },
     },
     cache: true,        // default: true
     cacheTTL: 3600,     // default: 1 hour
     maxReviews: 50,     // default: 50
+    // languages: ['en', 'tr'], // optional: restrict ?language to these (default: any)
+    rateLimit: 60,      // provider fetches per minute, false to disable
 
     // Content moderation (optional)
     moderation: {
       enabled: true,
-      provider: 'perspective',    // 'perspective' or 'openai'
-      apiKey: process.env.PERSPECTIVE_API_KEY,
+      provider: 'openai',
+      apiKey: process.env.OPENAI_API_KEY,
       toxicityThreshold: 0.7,    // 0.0 - 1.0 (default: 0.7)
       action: 'filter',          // 'filter' or 'flag'
     },
@@ -234,7 +236,7 @@ Query params:
 
 ## Inhaltsmoderation
 
-Serverseitige Toxizitätsfilterung (Google Perspective API oder OpenAI Moderation) läuft für jede Bewertung, bevor sie Ihr Frontend erreicht. Gesamtbewertungen werden aus der endgültigen, gefilterten Liste berechnet.
+Serverseitige Toxizitätsfilterung (OpenAI Moderation) läuft für jede Bewertung, bevor sie Ihr Frontend erreicht. Gesamtbewertungen werden aus der endgültigen, gefilterten Liste berechnet.
 
 ### Konfiguration
 
@@ -243,17 +245,9 @@ Serverseitige Toxizitätsfilterung (Google Perspective API oder OpenAI Moderatio
 reviews: {
   moderation: {
     enabled: true,
-    provider: 'perspective',       // or 'openai'
-    apiKey: process.env.PERSPECTIVE_API_KEY,
+    provider: 'openai',
+    apiKey: process.env.OPENAI_API_KEY,
     toxicityThreshold: 0.7,        // 0.0 - 1.0 (default: 0.7)
-    attributes: [                  // Perspective API only (all enabled by default)
-      'TOXICITY',
-      'SEVERE_TOXICITY',
-      'INSULT',
-      'PROFANITY',
-      'THREAT',
-      'IDENTITY_ATTACK',
-    ],
     action: 'filter',              // 'filter' or 'flag' (default: 'filter')
   },
 }
@@ -264,7 +258,9 @@ reviews: {
 | `filter` | Toxische Bewertungen werden aus der Antwort **entfernt** (öffentliche Websites) |
 | `flag` | Alle Bewertungen werden zurückgegeben; toxische erhalten ein `moderation`-Feld (Admin-Dashboards) |
 
-Für `toxicityThreshold` wird `0.7` empfohlen; `0.5` ist aggressiv, `0.9` erfasst nur Extremfälle. Den Key über `NUXT_REVIEWS_MODERATION_API_KEY` setzen. Vollständige Anleitung, Beispiele markierter Bewertungen und Perspective-API-Setup: [Moderations-Doku](https://nuxt-reviews.netlify.app/guide/moderation).
+Für `toxicityThreshold` wird `0.7` empfohlen; `0.5` ist aggressiv, `0.9` erfasst nur Extremfälle. Den Key über `NUXT_REVIEWS_MODERATION_API_KEY` setzen. Vollständige Anleitung und Beispiele markierter Bewertungen: [Moderations-Doku](https://nuxt-reviews.netlify.app/guide/moderation).
+
+Die Unterstützung für Perspective API wurde entfernt: Google hat den Dienst nach dem 31. Dezember 2026 [eingestellt](https://perspectiveapi.com/).
 
 ## Komponenten-Kit
 
@@ -330,8 +326,8 @@ API-Keys werden über die Runtime-Config injiziert und lassen sich mit dem Präf
 ```env
 NUXT_REVIEWS_PROVIDERS_GOOGLE_API_KEY=...
 NUXT_REVIEWS_PROVIDERS_TRUSTPILOT_API_KEY=...
-NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_USERNAME=...
-NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_PASSWORD=...
+NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_CLIENT_ID=...
+NUXT_REVIEWS_PROVIDERS_BOOKINGCOM_CLIENT_SECRET=...
 ```
 
 ## Mitwirken
