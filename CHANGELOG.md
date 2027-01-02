@@ -27,7 +27,7 @@ All notable changes to this project will be documented in this file.
 - **module:** Apply `defaultLanguage`
 - **module:** Mask API keys in logged errors
 - **module:** Ignore `sort` values a provider doesn't support
-- **moderation:** Log failed moderation calls
+- **moderation:** Log failed moderation calls and a missing API key
 - **composable:** Omit `datePublished` from the JSON-LD of undated reviews
 - **providers:** SerpAPI: use absolute dates, stop skipping reviews between pages (a page may slightly exceed `limit`), handle places without reviews, apply the `sort` parameter
 - **providers:** Outscraper: request synchronous results, return ISO dates, respect the provider's `limit` option, apply the `sort` parameter, no longer report the fetched count as `totalAvailable`

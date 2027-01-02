@@ -79,7 +79,9 @@ export async function moderateItems<T extends { moderation?: ModerationResult }>
   getText: (item: T) => string,
   onFailure?: () => void,
 ): Promise<T[]> {
-  if (!config.enabled || !config.apiKey) {
+  if (!config.enabled) return items
+  if (!config.apiKey) {
+    console.error('[nuxt-reviews] Moderation is enabled without an API key, reviews are returned unmoderated. Set NUXT_REVIEWS_MODERATION_API_KEY')
     return items
   }
 
@@ -162,7 +164,7 @@ export async function moderateSummaries(
   config: ModerationConfig,
   onFailure?: () => void,
 ): Promise<PlatformSummary[] | undefined> {
-  if (!summaries || !config.enabled || !config.apiKey) {
+  if (!summaries || !config.enabled) {
     return summaries
   }
 
@@ -179,7 +181,7 @@ export async function moderateInsights(
   config: ModerationConfig,
   onFailure?: () => void,
 ): Promise<ReviewInsights> {
-  if (!config.enabled || !config.apiKey) {
+  if (!config.enabled) {
     return insights
   }
 

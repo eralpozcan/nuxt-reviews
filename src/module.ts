@@ -50,7 +50,8 @@ const nuxtReviews: NuxtModule<ModuleOptions, ModuleOptions, false> = defineNuxtM
         minRating: options.minRating,
         defaultLanguage: options.defaultLanguage,
         languages: options.languages,
-        moderation: options.moderation,
+        // An empty key keeps NUXT_REVIEWS_MODERATION_API_KEY working when `apiKey` is not set at build time
+        moderation: options.moderation && { ...options.moderation, apiKey: options.moderation.apiKey || '' },
       },
     ) as typeof nuxt.options.runtimeConfig.reviews
 

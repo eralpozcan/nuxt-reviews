@@ -61,10 +61,13 @@ describe('moderateReviews', () => {
   it('returns reviews unchanged when apiKey is missing', async () => {
     const reviews = [createReview()]
     const config: ModerationConfig = { ...openAIConfig, apiKey: '' }
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const result = await moderateReviews(reviews, config)
 
     expect(result).toHaveLength(1)
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('NUXT_REVIEWS_MODERATION_API_KEY'))
+    error.mockRestore()
   })
 
   it('filters toxic reviews above the threshold', async () => {

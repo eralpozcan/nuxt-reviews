@@ -7,9 +7,11 @@ import type { ReviewCollection } from '../src/runtime/types'
 
 // Stand-in for SignalShelf: counts calls, Trustpilot always fails
 const calls: URL[] = []
+let apiKey: unknown
 const upstream = createServer((req, res) => {
   const url = new URL(req.url!, 'http://localhost')
   calls.push(url)
+  apiKey = req.headers['x-api-key']
   res.statusCode = url.pathname.includes('trustpilot') ? 400 : 200
   res.setHeader('content-type', 'application/json')
   res.end(JSON.stringify({ reviews: [{ id: 'a', rating: 5 }, { id: 'b', rating: 1 }] }))
@@ -22,6 +24,7 @@ afterAll(() => {
 describe('reviews API with cache', async () => {
   await setup({
     rootDir: fileURLToPath(new URL('./fixtures/basic', import.meta.url)),
+    env: { NUXT_REVIEWS_PROVIDERS_SIGNALSHELF_API_KEY: 'runtime-key' },
     nuxtConfig: {
       reviews: {
         cache: true,
@@ -30,7 +33,8 @@ describe('reviews API with cache', async () => {
         rateLimit: 3,
         providers: {
           signalshelf: {
-            apiKey: 'k',
+            // As with an unset process.env value at build time
+            apiKey: undefined as unknown as string,
             baseUrl: `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`,
             sources: { googleMaps: { placeId: 'p' } },
           },
@@ -49,6 +53,7 @@ describe('reviews API with cache', async () => {
     await get('?language=xx&sort=junk')
 
     expect(calls).toHaveLength(1)
+    expect(apiKey).toBe('runtime-key')
     expect(calls[0]!.searchParams.get('limit')).toBe('10')
     expect(calls[0]!.searchParams.get('language')).toBe('tr')
     expect(second.fetchedAt).toBe(first.fetchedAt)

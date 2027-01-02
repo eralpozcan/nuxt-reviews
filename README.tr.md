@@ -258,7 +258,7 @@ reviews: {
 | `filter` | Toksik yorumlar yanıttan **çıkarılır** (herkese açık siteler) |
 | `flag` | Tüm yorumlar döner; toksik olanlara `moderation` alanı eklenir (yönetim panelleri) |
 
-`toxicityThreshold` için `0.7` önerilir; `0.5` agresiftir, `0.9` yalnızca aşırı durumları yakalar. Anahtarı `NUXT_REVIEWS_MODERATION_API_KEY` ile verin. Tam rehber ve işaretlenmiş yorum örnekleri: [İçerik Moderasyonu dokümanı](https://nuxt-reviews.netlify.app/guide/moderation).
+`toxicityThreshold` için `0.7` önerilir; `0.5` agresiftir, `0.9` yalnızca aşırı durumları yakalar. Yukarıdaki `process.env.OPENAI_API_KEY` **build sırasında** okunur; anahtarı **çalışma zamanında** vermek veya değiştirmek için `NUXT_REVIEWS_MODERATION_API_KEY` kullanın, bu değer önceliklidir. Tam rehber ve işaretlenmiş yorum örnekleri: [İçerik Moderasyonu dokümanı](https://nuxt-reviews.netlify.app/guide/moderation).
 
 Perspective API desteği kaldırıldı: Google servisi 31 Aralık 2026 sonrasında [kapattı](https://perspectiveapi.com/).
 

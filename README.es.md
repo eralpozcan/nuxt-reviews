@@ -258,7 +258,7 @@ reviews: {
 | `filter` | Las reseñas tóxicas se **eliminan** de la respuesta (sitios públicos) |
 | `flag` | Se devuelven todas las reseñas; las tóxicas incluyen un campo `moderation` (paneles de administración) |
 
-Se recomienda `0.7` para `toxicityThreshold`; `0.5` es agresivo y `0.9` solo detecta casos extremos. Define la clave con `NUXT_REVIEWS_MODERATION_API_KEY`. Guía completa y ejemplos de reseñas marcadas: [documentación de moderación](https://nuxt-reviews.netlify.app/guide/moderation).
+Se recomienda `0.7` para `toxicityThreshold`; `0.5` es agresivo y `0.9` solo detecta casos extremos. `process.env.OPENAI_API_KEY` del ejemplo se lee **en el build**; para definir o reemplazar la clave **en tiempo de ejecución**, usa `NUXT_REVIEWS_MODERATION_API_KEY`, que tiene prioridad. Guía completa y ejemplos de reseñas marcadas: [documentación de moderación](https://nuxt-reviews.netlify.app/guide/moderation).
 
 Se eliminó la compatibilidad con Perspective API: Google [cerró el servicio](https://perspectiveapi.com/) después del 31 de diciembre de 2026.
 

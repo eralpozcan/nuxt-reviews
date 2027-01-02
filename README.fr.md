@@ -258,7 +258,7 @@ reviews: {
 | `filter` | Les avis toxiques sont **retirés** de la réponse (sites publics) |
 | `flag` | Tous les avis sont renvoyés ; les toxiques reçoivent un champ `moderation` (tableaux de bord admin) |
 
-`0.7` est recommandé pour `toxicityThreshold` ; `0.5` est agressif, `0.9` n'attrape que les cas extrêmes. Définissez la clé via `NUXT_REVIEWS_MODERATION_API_KEY`. Guide complet et exemples d'avis signalés : [documentation de modération](https://nuxt-reviews.netlify.app/guide/moderation).
+`0.7` est recommandé pour `toxicityThreshold` ; `0.5` est agressif, `0.9` n'attrape que les cas extrêmes. `process.env.OPENAI_API_KEY` ci-dessus est lu **au moment du build** ; pour définir ou remplacer la clé **à l'exécution**, utilisez `NUXT_REVIEWS_MODERATION_API_KEY`, qui est prioritaire. Guide complet et exemples d'avis signalés : [documentation de modération](https://nuxt-reviews.netlify.app/guide/moderation).
 
 La prise en charge de Perspective API a été retirée : Google a [arrêté le service](https://perspectiveapi.com/) après le 31 décembre 2026.
 
